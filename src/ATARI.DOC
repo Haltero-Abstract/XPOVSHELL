@@ -407,6 +407,15 @@ Mesures Hatari 80x60, 2.2 officielle -> v34 -> v36 :
   90 boites, unions sans bounded_by 40 s -> 37 s -> 20 s
   120 objets varies                 39 s -> 36 s -> 22 s
 
+v37 - Preview : plus d'ancien apercu apres une erreur
+-----------------------------------------------------
+Quand POV-Ray ne savait pas lire une scene, XPOVSHELL montrait le dernier
+POVPREV.MSH, celui d'une autre scene.  Il est maintenant efface avant chaque
+calcul, et un message donne le fichier, la ligne et la raison (detail dans
+POVPREV.LOG, a cote de la scene).
+Rappel : POV-Ray 2.2 ne lit pas les scenes ecrites pour la 3.x (#macro,
+#switch, radiosity, sky_sphere, functions.inc...).
+
 CONTACT ET VERSION OFFICIELLE
 -----------------------------
 Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray

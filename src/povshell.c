@@ -364,7 +364,7 @@ static int run_povray (void)
 
     for (i = 0; i < n; i++) total += (int) strlen (argv[i]) + 1;
     if (!S.dsp) { strcpy (e, "POVDSP=0"); e += 9; }
-    if (pv_mode) { strcpy (e, "POVLOG=0"); e += 9; }
+    if (pv_mode && !pv_mesh) { strcpy (e, "POVLOG=0"); e += 9; }   /* mesh: redirected below */
     if (pv_mesh) { strcpy (e, "POVMESH=1"); e += 10; }
 
     if (total < 120) {                       /* classic command line */
@@ -392,13 +392,15 @@ static int run_povray (void)
         trace ("draft=%ld", (long) S.draft, 0);
     }
     if (pv_mode) {                       /* silent run: send the console output of the child to a file */
-        long o1 = Fdup (1), o2 = Fdup (2), fh = Fcreate ("POVPREV.LOG", 0);
-        if (fh >= 0 && o1 >= 0 && o2 >= 0) {
-            Fforce (1, (short) fh); Fforce (2, (short) fh);
+        /* two files: in a single one, the messages would overwrite the errors */
+        long o1 = Fdup (1), o2 = Fdup (2), fo = Fcreate ("POVPREV.OUT", 0), fh = Fcreate ("POVPREV.LOG", 0);
+        if (fh >= 0 && fo >= 0 && o1 >= 0 && o2 >= 0) {
+            Fforce (1, (short) fo); Fforce (2, (short) fh);
             rc = Pexec (0, prog, cmd, env);
             Fforce (1, (short) o1); Fforce (2, (short) o2);
-            Fclose ((short) fh); Fclose ((short) o1); Fclose ((short) o2);
-            Fdelete ("POVPREV.LOG");
+            Fclose ((short) fo); Fclose ((short) fh); Fclose ((short) o1); Fclose ((short) o2);
+            Fdelete ("POVPREV.OUT");
+            if (rc == 0) Fdelete ("POVPREV.LOG");      /* kept to explain an error */
         } else rc = Pexec (0, prog, cmd, env);
     } else
         rc = Pexec (0, prog, cmd, env);
@@ -1023,17 +1025,69 @@ static void scene_cwd (void)
         if (k == 2 && dir[1] == ':') Dsetpath ("\\");
     }
 }
-/* exports POVPREV.MSH for the scene unless the cached one is still valid */
-static void mesh_update (int force)
+/* copies 's' into the text of an alert: lines of 30 characters at most, cut at
+   the spaces, without the characters that have a meaning there */
+static void alert_add (char *d, const char *s, int lines)
+{
+    char w[160];
+    int i, n = 0, cut;
+    for (i = 0; s[i] && n < (int) sizeof w - 1; i++)
+        if ((unsigned char) s[i] >= ' ') w[n++] = s[i] == '[' ? '(' : s[i] == ']' ? ')' : s[i] == '|' ? '/' : s[i];
+    w[n] = 0;
+    s = w;
+    while (*s && lines-- > 0) {
+        while (*s == ' ' || *s == '.') s++;
+        n = (int) strlen (s);
+        if (n > 30) {
+            for (cut = 30; cut > 0 && s[cut] != ' '; cut--) ;
+            n = cut > 0 ? cut : 30;
+        }
+        if (n == 0) break;
+        strcat (d, "|"); strncat (d, s, (size_t) n);
+        s += n;
+    }
+}
+
+/* POV-Ray could not read the scene: says why, from POVPREV.LOG */
+static void mesh_error (void)
+{
+    char a[400], l[160], where[160] = "", why[160] = "", *p;
+    FILE *f = fopen ("POVPREV.LOG", "r");
+    int next = 0;
+    if (f) {
+        while (fgets (l, sizeof l, f)) {
+            if (next && l[0] >= ' ') { strcpy (why, l); next = 0; }
+            if ((p = strstr (l, "Error in")) != NULL) { strcpy (where, p + 8); why[0] = 0; next = 1; }
+            else if ((p = strstr (l, "Cannot open")) != NULL || (p = strstr (l, "Too many symbols")) != NULL) {
+                strcpy (where, p); why[0] = 0; next = 0; break;
+            }
+        }
+        fclose (f);
+    }
+    trace_s ("scene not readable", where);
+    strcpy (a, TR ("[3][POV-Ray 2.2 ne lit pas la|scene :", "[3][POV-Ray 2.2 cannot read|this scene:"));
+    if (where[0]) { alert_add (a, where, why[0] ? 1 : 3); alert_add (a, why, 2); }
+    else alert_add (a, TR ("aucun objet a afficher", "no object to show"), 1);
+    strcat (a, "][ OK ]");
+    form_alert_ (1, a);
+}
+
+/* exports POVPREV.MSH for the scene unless the cached one is still valid;
+   returns 0 if there is nothing to show */
+static int mesh_update (int force)
 {
     unsigned long st = scene_stamp ();
     scene_cwd ();
-    if (!force && st && st == mesh_stamp && !strcmp (mesh_scene, S.scene) && Fsfirst ("POVPREV.MSH", 0) == 0) return;
+    if (!force && st && st == mesh_stamp && !strcmp (mesh_scene, S.scene) && Fsfirst ("POVPREV.MSH", 0) == 0) return 1;
+    Fdelete ("POVPREV.MSH");                /* never show the scene before */
+    mesh_scene[0] = 0;
     pv_mode = 1; pv_mesh = 1;
     run_povray ();
     pv_mode = 0; pv_mesh = 0;
+    if (Fsfirst ("POVPREV.MSH", 0) != 0) return 0;
     strcpy (mesh_scene, S.scene);
     mesh_stamp = scene_stamp ();
+    return 1;
 }
 
 static int have_povview (void)
@@ -1322,9 +1376,14 @@ static void gem_dialog (void)
                     graf_mouse_ (256);
                     if (strlen (S.scene) >= 80 || run_povview (1) == 2) {      /* needs POV-Ray for this scene */
                         graf_mouse_ (2);
-                        mesh_update (0);
-                        graf_mouse_ (256);
-                        run_povview (0);
+                        if (mesh_update (0)) {
+                            graf_mouse_ (256);
+                            run_povview (0);
+                        } else {
+                            graf_mouse_ (257); graf_mouse_ (0);
+                            mesh_error ();
+                            graf_mouse_ (256);
+                        }
                     }
                     restore_mouse ();
                     form_dial_ (3, 0, 0, 0, 0, 0, 0, sx + sw, sy + sh);

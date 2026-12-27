@@ -1,5 +1,5 @@
 POV-Ray 2.2 pour Atari Falcon 030 - version non officielle
-Haltero / Abstract - v36, 27/12/2026
+Haltero / Abstract - v37, 27/12/2026
 ==========================================================
 
   XPOVSHEL.PRG     interface (a lancer en premier, FPU obligatoire)
@@ -20,6 +20,12 @@ MESURES (Hatari, Falcon 16 MHz, 68882, DSP, +A0.3 +J0.4 +R3)
   TEST.POV    160x120     5 min 06 s ->  2 min 54 s
   Cette version n'a pas encore tourne sur un vrai Falcon.
   Le temps de chaque rendu est dans POVRAY.LOG, a cote de la scene.
+
+SCENES
+  POV-Ray 2.2 ne lit que les scenes ecrites pour les versions 2.x, pas celles
+  de la 3.x (#macro, #switch, radiosity, sky_sphere...).  Prendre les fichiers
+  .INC de la 2.2, dans POVDOC.ZIP :
+  www.povray.org/ftp/pub/povray/Old-Versions/Official-2.2/
 
 POUR ALLER VITE
   - Les objets voisins sont regroupes automatiquement : rien a faire dans la
