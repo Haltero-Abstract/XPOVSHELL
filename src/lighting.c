@@ -100,6 +100,10 @@ COLOUR *Light_Colour;
   int fast;
   RAY Local_Ray;
 
+#ifdef BOXFAST
+  if (BoxFast_Auto && BoxFast_Shadow (Light_Source, Light_Source_Depth, Light_Source_Ray_Ptr, Light_Colour))
+    return;                         /* automatic groups, see autogrp.c */
+#endif
   Local_Stack = open_istack ();
   Quit_Looking = FALSE;
 

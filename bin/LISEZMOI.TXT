@@ -1,5 +1,5 @@
 POV-Ray 2.2 pour Atari Falcon 030 - version non officielle
-Haltero / Abstract - v35, 27/12/2026
+Haltero / Abstract - v36, 27/12/2026
 ==========================================================
 
   XPOVSHEL.PRG     interface (a lancer en premier, FPU obligatoire)
@@ -22,13 +22,13 @@ MESURES (Hatari, Falcon 16 MHz, 68882, DSP, +A0.3 +J0.4 +R3)
   Le temps de chaque rendu est dans POVRAY.LOG, a cote de la scene.
 
 POUR ALLER VITE
-  - Grouper les boites dans une union { } avec UN SEUL rotate/scale/translate
-    a la fin, et ajouter bounded_by { box { ... } }.
-  - Ajouter bounded_by { box { } } aux cylindres, cones et autres formes : un
-    seul objet non borne coupe les zones d'ombre et de reflet.
+  - Les objets voisins sont regroupes automatiquement : rien a faire dans la
+    scene.  POVRAY.LOG donne le nombre de groupes.
+  - Boites tournees : les mettre dans une union { } avec UN SEUL rotate a la
+    fin est plus rapide qu'un rotate par boite.
+  - Verre, CSG, lumieres etendues : gain plus faible, parfois nul.
   - Texture a plusieurs couches, normal { }, specular, crand, spotlight, area
     light, fog : eclairage d'origine, plus lent.
-  - Au-dela de 25 objets hors union : presque aucun gain.
 
 SOURCES
   https://github.com/Haltero-Abstract/XPOVSHELL

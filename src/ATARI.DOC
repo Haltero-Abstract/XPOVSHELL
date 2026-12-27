@@ -387,6 +387,26 @@ Le programme s'appelle XPOVSHELL.  Le TOS limite les noms a 8 caracteres : le
 fichier est XPOVSHEL.PRG, avec XPOVSHEL.CFG et XPOVSHEL.LOG.  Sans XPOVSHEL.CFG,
 les reglages d'un ancien POVSHELL.CFG sont relus.  Le source reste POVSHELL.C.
 
+v36 - Regroupement automatique (AUTOGRP.C)
+------------------------------------------
+POV-Ray 2.2 defait a la lecture toute union de premier niveau sans bounded_by,
+et cherche les objets isoles (plus de 25) avec une file d'attente en doubles.
+Apres la lecture, AUTOGRP.C (inclus par BOXFAST.C) range les objets voisins dans
+un arbre de petits groupes (8 objets au plus) avec une sphere englobante.  Les
+boites d'un groupe recoivent les tables d'entiers d'une union.  Le fichier .POV
+n'est pas modifie.
+La recherche d'origine est gardee et tranche les cas douteux : deux surfaces a
+la meme distance, objets transparents ou no_shadow, points trop pres d'une
+surface ou de la lampe.  Images identiques (24 scenes difficiles et les scenes
+de controle habituelles).
+Actif a partir de 6 objets finis quand les bounding slabs servent, sinon de 10.
+POVAUTO=0 le desactive.  POVRAY.LOG donne le nombre de groupes.
+Mesures Hatari 80x60, 2.2 officielle -> v34 -> v36 :
+  40 boites isolees                 26 s -> 23 s -> 10 s
+  40 spheres isolees                26 s -> 23 s -> 10 s
+  90 boites, unions sans bounded_by 40 s -> 37 s -> 20 s
+  120 objets varies                 39 s -> 36 s -> 22 s
+
 CONTACT ET VERSION OFFICIELLE
 -----------------------------
 Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray

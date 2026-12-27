@@ -123,12 +123,20 @@ static int Corners (OBJECT *o, VECTOR *q)
    from E to the plane (> 0 on the side of the objects, < 0: mirror image). */
 static int Areas (FOOT *f, int k, VECTOR *E, DBL hE, DBL side, DBL len)
   {
-  OBJECT *o;
+  OBJECT *o, *v[MAX_FINITE + MAX_LOOSE];
   VECTOR q[8], *N = &f->Plane->Normal_Vector;
   AREA *r = f->Area[k];
-  int i, n = 0;
+  int i, n = 0, u = 0, nv = 0;
 
-  for (o = Frame.Objects; o != 0; o = o->Sibling)
+  if (BoxFast_Auto)
+    {                               /* the groups, then the other objects */
+    if ((nv = Auto_Volumes (v, 24)) > 24)
+      return 0;
+    for (i = 0; i < N_Loose; i++)
+      v[nv++] = Loose[i];
+    }
+  for (o = BoxFast_Auto ? v[0] : Frame.Objects; o != 0;
+       o = BoxFast_Auto ? (++u < nv ? v[u] : 0) : o->Sibling)
     {
     DBL lo[2], hi[2], h, t, p[2], m;
     int j;

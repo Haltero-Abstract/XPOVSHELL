@@ -51,15 +51,24 @@ identical.
 Measured in Hatari (16 MHz Falcon, 68882, DSP) with `+A0.3 +J0.4 +R3`. Nothing
 has been measured on a real Falcon yet.
 
-For fast scenes:
+### Scenes with many objects
 
-- Group boxes in a `union { }` with a single rotate/scale/translate at the end,
-  and add `bounded_by { box { } }`.
-- Add `bounded_by { box { } }` to cylinders, cones and other shapes too. A
-  single unbounded object turns the shadow and reflection areas off.
-- Layered textures, `normal`, `specular`, `crand`, spotlights, area lights and
-  fog use the original, slower lighting code.
-- With more than 25 objects outside unions, there is almost no gain.
+Once the scene is parsed, the program groups neighbouring objects by itself. The
+`.POV` file is not modified. Measured at 80x60, identical images:
+
+| Scene | Official 2.2 | XPOVSHELL | Time saved |
+|---|---|---|---|
+| 40 boxes placed one by one | 26 s | 10 s | 62% |
+| 40 spheres placed one by one | 26 s | 10 s | 62% |
+| 6 characters (90 boxes), `union` without `bounded_by` | 40 s | 20 s | 50% |
+| 6 characters (90 boxes), `union` with `bounded_by` | 1 min 08 s | 20 s | 71% |
+| 120 loose boxes, spheres and cylinders | 39 s | 22 s | 44% |
+
+The gain is smaller, sometimes zero, with a lot of glass, CSG shapes, area lights
+or complex textures. The environment variable `POVAUTO=0` turns grouping off.
+
+Layered textures, `normal`, `specular`, `crand`, spotlights, area lights and fog
+use the original, slower lighting code.
 
 ## Building
 
@@ -83,7 +92,7 @@ All changes are described in `src/ATARI.DOC` (in French).
 
 - Modified POV-Ray files, marked at the top: `boxes.c`, `frame.h`,
   `lighting.c`, `objects.c`, `povproto.h`, `povray.c`, `ray.c`, `render.c`.
-- Added files: `atari.c`, `atari.mak`, `config.h`, `boxfast.*`, `shade.c`,
+- Added files: `atari.c`, `atari.mak`, `config.h`, `boxfast.*`, `shade.c`, `autogrp.c`,
   `dspvis.*`, `pvis.*`, `meshexp.c`, `povshell.c`, `povview.c`, `povparse.c`,
   `povdsp.c`, `pvtx.*`, `traps.h`.
 - The other files in `src/` are the unchanged POV-Ray 2.2 files.

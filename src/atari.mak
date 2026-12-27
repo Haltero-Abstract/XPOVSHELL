@@ -42,7 +42,7 @@ pvis.h: pvis.s56
 	$(RGASM) --cpu=56001 --format=c.4 --entry-symbol=pvis_code pvis.s56 -o pvis.h
 
 # boxfast.c (it includes shade.c) uses C99 declarations
-boxfast.$(OBJ): boxfast.c shade.c boxfast.h config.h frame.h povproto.h vector.h
+boxfast.$(OBJ): boxfast.c shade.c autogrp.c boxfast.h config.h frame.h povproto.h vector.h
 	$(CC) $(CFLAGS) -std=gnu99 boxfast.c
 
 dspvis.$(OBJ): dspvis.c dspvis.h pvis.h config.h frame.h povproto.h vector.h

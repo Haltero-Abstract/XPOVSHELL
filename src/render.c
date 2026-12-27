@@ -808,6 +808,16 @@ COLOUR *Colour;
   Best_Intersection.Depth = BOUND_HUGE;
 
     /* What objects does this ray intersect? */
+#ifdef BOXFAST
+  if (BoxFast_Auto)
+    {                               /* automatic groups, see autogrp.c */
+    Intersection_Found = BoxFast_Trace (Ray, &Best_Intersection);
+    if (Intersection_Found >= 0)
+      goto traced;
+    Intersection_Found = FALSE;
+    Best_Intersection.Depth = BOUND_HUGE;
+    }
+#endif
   if (!Use_Slabs)
     {
 #ifdef DSPVIS
@@ -853,6 +863,9 @@ COLOUR *Colour;
     Intersection_Found = Bounds_Intersect(Root_Object, Ray,
       &Best_Intersection,&Object);
 
+#ifdef BOXFAST
+traced:
+#endif
   if (Intersection_Found)
     Determine_Apparent_Colour (&Best_Intersection, Colour, Ray);
   else

@@ -476,6 +476,8 @@ void Atari_Log ()
          + Ray_Blob_Tests + Ray_Box_Tests + Ray_Cone_Tests + Ray_Disc_Tests
          + Ray_Poly_Tests + Ray_Bicubic_Tests + Ray_Ht_Field_Tests + Ray_Ht_Field_Box_Tests;
 
+   { extern int BoxFast_Groups (); int g = BoxFast_Groups ();
+     if (g) fprintf (f, "Automatic groups: %d\n\n", g); }
    fprintf (f, "[68030]  CPU 680%02ld\n", log_cpu);
    fprintf (f, "   Always runs: scene parsing, shading, textures, antialiasing,\n");
    fprintf (f, "   program flow, file output, display.\n");

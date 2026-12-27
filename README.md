@@ -53,9 +53,22 @@ bit près.
 Mesures sous Hatari (Falcon 16 MHz, 68882, DSP) avec `+A0.3 +J0.4 +R3`. Rien
 n'a encore été mesuré sur un vrai Falcon.
 
-Le gain vient surtout des boîtes, des ombres et des reflets. Il est presque nul
-au-delà de 25 objets hors union, et plus faible avec les textures complexes, les
-spots ou le brouillard. Conseils pour des scènes rapides : `bin/LISEZMOI.TXT`.
+### Scènes avec beaucoup d'objets
+
+Le programme regroupe lui-même les objets voisins après la lecture de la scène,
+sans modifier le fichier `.POV`. Mesures en 80x60, images identiques :
+
+| Scène | 2.2 officielle | XPOVSHELL | Temps gagné |
+|---|---|---|---|
+| 40 boîtes posées une par une | 26 s | 10 s | 62 % |
+| 40 sphères posées une par une | 26 s | 10 s | 62 % |
+| 6 personnages (90 boîtes), `union` sans `bounded_by` | 40 s | 20 s | 50 % |
+| 6 personnages (90 boîtes), `union` avec `bounded_by` | 1 min 08 s | 20 s | 71 % |
+| 120 boîtes, sphères et cylindres en vrac | 39 s | 22 s | 44 % |
+
+Le gain est plus faible, parfois nul, avec beaucoup de verre, de découpes (CSG),
+de lumières étendues ou de textures complexes. La variable d'environnement
+`POVAUTO=0` coupe le regroupement. Autres conseils : `bin/LISEZMOI.TXT`.
 
 ## Compilation
 
@@ -79,7 +92,7 @@ Toutes les modifications sont décrites dans `src/ATARI.DOC`.
 
 - Fichiers de POV-Ray modifiés, marqués en tête : `boxes.c`, `frame.h`,
   `lighting.c`, `objects.c`, `povproto.h`, `povray.c`, `ray.c`, `render.c`.
-- Fichiers ajoutés : `atari.c`, `atari.mak`, `config.h`, `boxfast.*`, `shade.c`,
+- Fichiers ajoutés : `atari.c`, `atari.mak`, `config.h`, `boxfast.*`, `shade.c`, `autogrp.c`,
   `dspvis.*`, `pvis.*`, `meshexp.c`, `povshell.c`, `povview.c`, `povparse.c`,
   `povdsp.c`, `pvtx.*`, `traps.h`.
 - Les autres fichiers de `src/` sont ceux de POV-Ray 2.2, inchangés.

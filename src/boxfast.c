@@ -288,12 +288,12 @@ static void Set_Group (GROUP *g)
 
 /* With a stack: every intersection, like All_CSG_Union_Intersections.
    Without: only the nearest one, in Best_Depth and Best_Object. */
-static DBL    Best_Depth;
+static DBL    Best_Depth, Best_Second;
 static OBJECT *Best_Object;
 
-static int Group_All (OBJECT *Object, RAY *Ray, ISTACK *Stack)
+static __inline__ __attribute__ ((always_inline)) int Group_Any (GROUP *g, RAY *Ray,
+  ISTACK *Stack, const int second)
   {
-  GROUP *g = ((XMETHODS *) Object->Methods)->Group;
   int found = 0, i, n = g->n;
   short List[MAX_GROUP], *l = List, *le;
 
@@ -362,10 +362,14 @@ exact:
           found |= Push_Both (e->Obj, Ray, &d1, &d2, Stack);
         else if (!found || *(volatile DBL *) &d1 <= Best_Depth)
           {                         /* same depth: the last one, as before */
+          if (second)
+            Best_Second = found ? Best_Depth : 1.0e30;
           Best_Depth = d1;
           Best_Object = e->Obj;
           found = 1;
           }
+        else if (second && d1 < Best_Second)
+          Best_Second = d1;
         }
       }
     else
@@ -378,6 +382,17 @@ exact:
       }
     }
   return found;
+  }
+
+static int Group_All (OBJECT *Object, RAY *Ray, ISTACK *Stack)
+  {
+  return Group_Any (((XMETHODS *) Object->Methods)->Group, Ray, Stack, 0);
+  }
+
+/* The same for the automatic groups: also the depth of the second box. */
+static __attribute__ ((noinline)) int Group_Run (GROUP *g, RAY *Ray)
+  {
+  return Group_Any (g, Ray, 0, 1);
   }
 
 /* ------------------------------------------------------------------------ */
@@ -722,23 +737,22 @@ static void Prepare_Bound (OBJECT *o)
   o->Methods = &x->M;
   }
 
-static void Prepare_Union (OBJECT *o)
+/* Tables for the n objects of the list; 0 if it is not worth it. */
+static GROUP *Make_Group (OBJECT **v, int n)
   {
   OBJECT *s;
-  XMETHODS *x;
   GROUP *g;
   ENTRY *e;
   QBOX *q;
   RECT *r;
   TRANSFORM *T = 0;
-  DBL lo[3], hi[3], ext, v, a, b;
-  int n = 0, simple = 0, i;
+  DBL lo[3], hi[3], ext, w, a, b;
+  int simple = 0, i, u;
   long c[6];
 
-  for (s = ((CSG *) o)->Children; s != 0; s = s->Sibling)
+  for (u = 0; u < n; u++)
     {
-    BOX *box = (BOX *) s;
-    n++;
+    BOX *box = (BOX *) (s = v[u]);
     if (!Is_Box (s) || s->Bound != 0 || s->Clip != 0)
       continue;
     if (simple == 0)
@@ -757,20 +771,19 @@ static void Prepare_Union (OBJECT *o)
     simple++;
     }
   if (simple < MIN_GROUP || n > MAX_GROUP)
-    return;
+    return 0;
   ext = 0.0;
   for (i = 0; i < 3; i++)
     if (0.5 * (hi[i] - lo[i]) > ext) ext = 0.5 * (hi[i] - lo[i]);
   if (ext < 1.0e-3 || ext > 1.0e6)
-    return;
+    return 0;
 
-  x = (XMETHODS *) MALLOC (sizeof (XMETHODS));
   g = (GROUP *) MALLOC (sizeof (GROUP));
   e = (ENTRY *) MALLOC (sizeof (ENTRY) * n);
   q = (QBOX *) MALLOC (sizeof (QBOX) * n * 8);
   r = (RECT *) MALLOC (sizeof (RECT) * n);
-  if (x == 0 || g == 0 || e == 0 || q == 0 || r == 0)
-    return;
+  if (g == 0 || e == 0 || q == 0 || r == 0)
+    return 0;
   if (T == 0)
     T = &Identity_T;
   g->n = n;
@@ -787,9 +800,9 @@ static void Prepare_Union (OBJECT *o)
   for (i = 0; i < 8; i++)
     g->q[i] = q + i * n;
   g->r = r;
-  for (s = ((CSG *) o)->Children; s != 0; s = s->Sibling, e++, q++, r++)
+  for (u = 0; u < n; u++, e++, q++, r++)
     {
-    BOX *box = (BOX *) s;
+    BOX *box = (BOX *) (s = v[u]);
     e->Obj = s;
     e->Simple = 0;
     r->Obj = 0;
@@ -803,8 +816,8 @@ static void Prepare_Union (OBJECT *o)
     for (i = 0; i < 3; i++)
       {
       a = (&box->bounds[0].x)[i]; b = (&box->bounds[1].x)[i];
-      v = (0.5 * (a + b) - (&g->Gx)[i]) * g->Scale;
-      c[i] = (long) v;      /* error < 1, hence + 4 below */
+      w = (0.5 * (a + b) - (&g->Gx)[i]) * g->Scale;
+      c[i] = (long) w;      /* error < 1, hence + 4 below */
       c[i+3] = (long) (0.5 * fabs (b - a) * g->Scale) + 4;
       }
     for (i = 0; i < 8; i++)
@@ -821,6 +834,26 @@ static void Prepare_Union (OBJECT *o)
       p->xx[0] = nz ? yl : yh;  p->xx[1] = ny ? zh : zl;
       }
     }
+  return g;
+  }
+
+static void Prepare_Union (OBJECT *o)
+  {
+  static OBJECT *v[MAX_GROUP];
+  OBJECT *s;
+  XMETHODS *x;
+  GROUP *g;
+  int n = 0;
+
+  for (s = ((CSG *) o)->Children; s != 0; s = s->Sibling)
+    {
+    if (n >= MAX_GROUP)
+      return;
+    v[n++] = s;
+    }
+  if ((g = Make_Group (v, n)) == 0
+      || (x = (XMETHODS *) MALLOC (sizeof (XMETHODS))) == 0)
+    return;
   x->M = *o->Methods;
   x->M.All_Intersections_Method = Group_All;
   x->Group = g;
@@ -851,6 +884,8 @@ static void Prepare (OBJECT *o, int bounding)
       }
     }
   }
+
+#include "autogrp.c"
 
 static void Foot_Init (void);
 
@@ -892,6 +927,7 @@ void BoxFast_Init (void)
     else if (o->Methods == &Box_Methods)
       Screen_Rect (r, o, ((BOX *) o)->bounds, ((BOX *) o)->Trans);
     }
+  Auto_Init ();
   Foot_Init ();
   }
 
