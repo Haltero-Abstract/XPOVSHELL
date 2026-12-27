@@ -3,10 +3,11 @@
 > **Version modifiée et non officielle de POV-Ray 2.2**, par Haltero / Abstract.
 > L'équipe POV-Ray n'en assure pas le support.
 
-*English: unofficial, modified port of the POV-Ray 2.2 ray tracer to the Atari
-Falcon 030 (68030, 68882 FPU, DSP 56001), with a GEM front end and a Gouraud
-previewer. Not supported by the POV-Ray Team. Please report problems in this
-repository's Issues.*
+**Français** | [English](README.en.md)
+
+![L'interface POVSHELL avec la scène RICK.POV chargée](docs/povshell.png)
+
+*POVSHELL sous Hatari (Falcon, écran VGA 640x480).*
 
 ## Contenu
 
@@ -15,6 +16,7 @@ repository's Issues.*
 | `bin/` | Les programmes prêts à copier sur le Falcon |
 | `src/` | Les sources complètes (`ATARI.DOC` : historique et compilation) |
 | `scenes/` | Une scène d'exemple, `RICKMUR.POV` |
+| `docs/` | La capture d'écran |
 | `POVLEGAL.DOC` | La licence de POV-Ray 2.2 |
 
 ## Programmes
