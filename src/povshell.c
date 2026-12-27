@@ -1,15 +1,15 @@
 /*
- * POVSHELL.PRG - front end for POV-Ray 2.2 (Atari Falcon port)
+ * XPOVSHELL (XPOVSHEL.PRG) - front end for POV-Ray 2.2 (Atari Falcon port)
  *
  *   - picks a .POV scene with the GEM file selector
  *   - lets you set every command-line option of POVRAY.TTP
  *   - runs POVRAY.TTP (looked for in the folder you started POVSHELL from)
- *   - remembers the settings in POVSHELL.CFG
+ *   - remembers the settings in XPOVSHEL.CFG (reads an older POVSHELL.CFG too)
  *
  * Text mode (VT52, 40 columns) + the AES file selector, so it runs on any
  * TOS/EmuTOS/MiNT without needing a resource file.
  *
- * Test hook: if POVSHELL.CFG contains "AUTORUN=1" the program launches
+ * Test hook: if XPOVSHEL.CFG contains "AUTORUN=1" the program launches
  * the render at once, without any interaction.
  */
 #include <mint/osbind.h>
@@ -19,8 +19,8 @@
 #include <ctype.h>
 
 /* ------------------------------------------------------------- trace -- */
-/* POVSHELL.LOG (current folder) : what happened, to find why a start fails */
-static char Logpath[200] = "POVSHELL.LOG";   /* absolute once main() knows the folder */
+/* XPOVSHEL.LOG (current folder) : what happened, to find why a start fails */
+static char Logpath[200] = "XPOVSHEL.LOG";   /* absolute once main() knows the folder */
 
 static void trace_s (const char *what, const char *str)
 {
@@ -64,7 +64,7 @@ static int has_fpu (void) { Supexec (read_fpu); return (fpu_cookie >> 16) != 0; 
 /* ----------------------------------------------------------- language -- */
 /* French texts on a French TOS, English ones on any other.  The language is
    bits 8-15 of the _AKP cookie (TOS 4, EmuTOS, MiNT), else the country in the
-   header of the ROM.  lang=fr or lang=en in POVSHELL.CFG forces the choice. */
+   header of the ROM.  lang=fr or lang=en in XPOVSHEL.CFG forces the choice. */
 static int  French = 0;
 static char Lang[8] = "auto";               /* auto / fr / en */
 static long tos_country;
@@ -266,7 +266,7 @@ static int key (void) { return (int) (Cconin () & 0xFF); }
 /* ------------------------------------------------------------ cfg file -- */
 static void cfg_path (char *dst)
 {
-    snprintf (dst, LEN + 16, "%sPOVSHELL.CFG", Povdir);
+    snprintf (dst, LEN + 16, "%sXPOVSHEL.CFG", Povdir);
 }
 
 static void cfg_save (void)
@@ -291,6 +291,10 @@ static void cfg_load (void)
     FILE *f;
     cfg_path (p);
     f = fopen (p, "r");
+    if (!f) {                               /* settings of the versions named POVSHELL */
+        snprintf (p, sizeof p, "%sPOVSHELL.CFG", Povdir);
+        f = fopen (p, "r");
+    }
     if (!f) return;
     while (fgets (line, sizeof line, f)) {
         size_t n = strlen (line);
@@ -350,7 +354,7 @@ static int run_povray (void)
         }
         if (Fsfirst (prog, 0) != 0) {
             trace_s ("NOT FOUND", prog);
-            put (first); put (" not found next to POVSHELL");
+            put (first); put (" not found next to XPOVSHEL.PRG");
             if (!fpu) put (" (this machine has no FPU: POVSOFT.TTP is needed)");
             put (".\r\n"); return -1;
         }
@@ -846,7 +850,7 @@ static void build_tree (void)
     int r;
     nobj = 0;
     r = add (-1, G_BOX, 0, 0, 76, 20, F3D_BG, 0, (void *) 0x00FE1180L);
-    plate_ (r, 2, 1, 72, "POV-RAY 2.2  FALCON 030   -   FPU + DSP");
+    plate_ (r, 2, 1, 72, "XPOVSHELL   -   POV-RAY 2.2  FALCON 030   -   FPU + DSP");
 
     frame_ (r, 1, 2, 74, 6, TR ("SCENE ET IMAGE", "SCENE AND IMAGE"));
     o_scene = bt_ (r, 3, 3, 12, "Scene...", F_SEL | F_EXIT);
@@ -1262,7 +1266,7 @@ static void gem_dialog (void)
         form_dial_ (3, 0, 0, 0, 0, x, y, w, h);
         wind_update_ (2); wind_update_ (0);
         if (ret == o_quit) { cfg_save (); break; }
-        if (ret == o_save) { cfg_save (); form_alert_ (1, TR ("[1][Reglages enregistres dans|POVSHELL.CFG][ OK ]", "[1][Settings saved in|POVSHELL.CFG][ OK ]")); }
+        if (ret == o_save) { cfg_save (); form_alert_ (1, TR ("[1][Reglages enregistres dans|XPOVSHEL.CFG][ OK ]", "[1][Settings saved in|XPOVSHEL.CFG][ OK ]")); }
         else if (ret == o_load) { cfg_load (); pv_pending = 1; }
         else if (ret == o_outauto) { S.outname[0] = 0; }
         else if (ret == o_out) {
@@ -1349,8 +1353,8 @@ int main (int argc, char **argv)
         Dgetpath (d, 0);
         snprintf (Povdir, sizeof Povdir, "%c:%s%s", 'A' + (int) Dgetdrv (), d, d[0] && d[strlen (d) - 1] == '\\' ? "" : "\\");
     }
-    snprintf (Logpath, sizeof Logpath, "%sPOVSHELL.LOG", Povdir);
-    trace ("POVSHELL start, argc=%ld", argc, 0);
+    snprintf (Logpath, sizeof Logpath, "%sXPOVSHEL.LOG", Povdir);
+    trace ("XPOVSHELL start, argc=%ld", argc, 0);
     defaults (); cfg_load ();
     trace ("config loaded, autorun=%ld", S.autorun, 0);
     set_language ();
@@ -1360,7 +1364,7 @@ int main (int argc, char **argv)
         short id = appl_init ();
         trace ("appl_init returned %ld", id, 0);
         if (id < 0) {
-            put ("\r\nPOVSHELL: the AES is not available, text mode.\r\n(press a key)\r\n");
+            put ("\r\nXPOVSHELL: the AES is not available, text mode.\r\n(press a key)\r\n");
             key ();
             return text_main (argc, argv);
         }

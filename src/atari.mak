@@ -3,7 +3,7 @@
 #   make -f atari.mak            FPU + DSP broad phase   -> povray.ttp
 #   make -f atari.mak nodsp      FPU only (no DSPVIS)    -> povray.ttp
 #                                (make -f atari.mak clean between the two)
-#   make -f atari.mak ui         GEM shell and viewer    -> povshell.prg povview.prg
+#   make -f atari.mak ui         GEM shell and viewer    -> xpovshel.prg povview.prg
 #
 # Files (all lowercase when cross-compiling on a case-sensitive host):
 #   original POV sources (unzip -L POVSRC.ZIP), then over them:
@@ -55,16 +55,16 @@ nodsp:
 	$(MAKE) -f atari.mak CFLAGS="-c -O3 -m68030 -m68881 -std=gnu89 -w -fomit-frame-pointer -fno-math-errno -fno-strict-aliasing -DATARI -DBOXFAST" \
 	        MACHINE_OBJ="atari.$(OBJ) boxfast.$(OBJ)"
 
-# GEM interface: povview.c is linked in povshell.prg too, as a library (PV_LIB)
+# GEM interface: povview.c is linked in xpovshel.prg too, as a library (PV_LIB)
 UIFLAGS = -O2 -m68030 -m68881 -w
-ui: povshell.prg povview.prg
+ui: xpovshel.prg povview.prg
 
-povshell.prg: povshell.c povview.c povdsp.c povparse.c pvtx.h traps.h
+xpovshel.prg: povshell.c povview.c povdsp.c povparse.c pvtx.h traps.h
 	$(CC) $(UIFLAGS) -DPV_LIB -c povview.c -o pvlib.$(OBJ)
-	$(CC) $(UIFLAGS) povshell.c pvlib.$(OBJ) povdsp.c povparse.c -o povshell.prg -lm
+	$(CC) $(UIFLAGS) povshell.c pvlib.$(OBJ) povdsp.c povparse.c -o xpovshel.prg -lm
 
 povview.prg: povview.c povdsp.c povparse.c pvtx.h traps.h
 	$(CC) $(UIFLAGS) povview.c povdsp.c povparse.c -o povview.prg -lm
 
 clean:
-	rm -f *.$(OBJ) povray.ttp povshell.prg povview.prg
+	rm -f *.$(OBJ) povray.ttp xpovshel.prg povview.prg

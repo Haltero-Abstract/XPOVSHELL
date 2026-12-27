@@ -5,9 +5,9 @@
 
 **Français** | [English](README.en.md)
 
-![L'interface POVSHELL avec la scène RICK.POV chargée](docs/povshell.png)
+![L'interface XPOVSHELL avec la scène RICK.POV chargée](docs/xpovshell.png)
 
-*POVSHELL sous Hatari (Falcon, écran VGA 640x480).*
+*XPOVSHELL sous Hatari (Falcon, écran VGA 640x480).*
 
 L'interface s'affiche en français sur un TOS français, et en anglais sur les
 autres.
@@ -26,16 +26,16 @@ autres.
 
 | Fichier | Rôle |
 |---|---|
-| `POVSHELL.PRG` | Interface GEM, à lancer en premier (FPU obligatoire) |
+| `XPOVSHEL.PRG` | Interface GEM, à lancer en premier (FPU obligatoire) |
 | `POVVIEW.PRG` | Aperçu Gouraud, utilisé par le bouton Preview |
 | `POVRAY.TTP` | Rendu avec FPU et DSP |
 | `POVRAY_FPU.TTP` | Rendu avec FPU, sans DSP |
 | `POVSOFT.TTP` | Rendu sans FPU, beaucoup plus lent |
 
-Copier les cinq fichiers dans un même dossier, puis lancer `POVSHELL.PRG`.
+Copier les cinq fichiers dans un même dossier, puis lancer `XPOVSHEL.PRG`.
 
-`POVSHELL.PRG` choisit sa langue d'après celle du TOS. Pour l'imposer, écrire
-`lang=fr` ou `lang=en` dans `POVSHELL.CFG` (`lang=auto` par défaut).
+`XPOVSHEL.PRG` choisit sa langue d'après celle du TOS. Pour l'imposer, écrire
+`lang=fr` ou `lang=en` dans `XPOVSHEL.CFG` (`lang=auto` par défaut).
 
 ## Vitesse
 
@@ -67,7 +67,7 @@ touch pvis.h pvtx.h           # évite d'appeler l'assembleur DSP (rg-asm)
 make -f atari.mak             # povray.ttp : FPU + DSP
 make -f atari.mak clean
 make -f atari.mak nodsp       # povray.ttp : FPU seul
-make -f atari.mak ui          # povshell.prg et povview.prg
+make -f atari.mak ui          # xpovshel.prg et povview.prg
 ```
 
 La version sans FPU demande des bibliothèques compilées en `-msoft-float` :

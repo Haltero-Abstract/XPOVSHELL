@@ -381,6 +381,12 @@ Mesures contre la 2.2 officielle compilee sans nos modifications (Hatari,
   RICKMUR.POV 160x120   1 min 56 s ->       42 s
   TEST.POV    160x120   5 min 06 s -> 2 min 54 s
 
+v35 - POVSHELL devient XPOVSHELL
+--------------------------------
+Le programme s'appelle XPOVSHELL.  Le TOS limite les noms a 8 caracteres : le
+fichier est XPOVSHEL.PRG, avec XPOVSHEL.CFG et XPOVSHEL.LOG.  Sans XPOVSHEL.CFG,
+les reglages d'un ancien POVSHELL.CFG sont relus.  Le source reste POVSHELL.C.
+
 CONTACT ET VERSION OFFICIELLE
 -----------------------------
 Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray

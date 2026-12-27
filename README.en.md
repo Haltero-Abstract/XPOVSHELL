@@ -5,9 +5,9 @@
 
 [Français](README.md) | **English**
 
-![The POVSHELL interface with the RICK.POV scene loaded](docs/povshell-en.png)
+![The XPOVSHELL interface with the RICK.POV scene loaded](docs/xpovshell-en.png)
 
-*POVSHELL running in Hatari (Falcon, 640x480 VGA screen).*
+*XPOVSHELL running in Hatari (Falcon, 640x480 VGA screen).*
 
 ## Contents
 
@@ -23,16 +23,16 @@
 
 | File | Purpose |
 |---|---|
-| `POVSHELL.PRG` | GEM interface, start here (FPU required) |
+| `XPOVSHEL.PRG` | GEM interface, start here (FPU required) |
 | `POVVIEW.PRG` | Gouraud previewer, used by the Preview button |
 | `POVRAY.TTP` | Renderer using the FPU and the DSP |
 | `POVRAY_FPU.TTP` | Renderer using the FPU, without the DSP |
 | `POVSOFT.TTP` | Renderer for machines without an FPU, much slower |
 
-Copy the five files into the same folder, then run `POVSHELL.PRG`.
+Copy the five files into the same folder, then run `XPOVSHEL.PRG`.
 
-`POVSHELL.PRG` follows the language of the TOS: French on a French TOS, English
-on any other. To force it, write `lang=en` or `lang=fr` in `POVSHELL.CFG` (the
+`XPOVSHEL.PRG` follows the language of the TOS: French on a French TOS, English
+on any other. To force it, write `lang=en` or `lang=fr` in `XPOVSHEL.CFG` (the
 default is `lang=auto`).
 
 ## Speed
@@ -71,7 +71,7 @@ touch pvis.h pvtx.h           # avoids calling the DSP assembler (rg-asm)
 make -f atari.mak             # povray.ttp: FPU + DSP
 make -f atari.mak clean
 make -f atari.mak nodsp       # povray.ttp: FPU only
-make -f atari.mak ui          # povshell.prg and povview.prg
+make -f atari.mak ui          # xpovshel.prg and povview.prg
 ```
 
 The version without FPU needs libraries built with `-msoft-float`: see
