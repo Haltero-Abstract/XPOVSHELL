@@ -1,0 +1,76 @@
+; ============================================================================
+;  PVTX.S56 - POVVIEW on the Falcon DSP 56001 : view transform of vertices
+;
+;  Host protocol (24 bit words, fractions):
+;    N                 number of vertices (1..65535)
+;    lx ly lz          camera location (normalised)
+;    m0 .. m8          rows right, up, direction (unit vectors, |m| < 1)
+;    N x (px py pz)    normalised vertex ; after each vertex the DSP returns
+;                      3 words  X = right.(p-loc)  Y = up.(p-loc)  Z = dir.(p-loc)
+; ============================================================================
+PBC     equ     $FFE0
+HSR     equ     $FFE9
+HRX     equ     $FFEB
+HTX     equ     $FFEB
+
+LOC     equ     0               ; X: camera location
+TMP     equ     8               ; X: p - loc
+MAT     equ     0               ; Y: 9 matrix words
+
+        org     p:$0
+Main:
+        movep   #1,x:<<PBC
+        move    #-1,m0
+        move    #-1,m1
+        move    #-1,m2
+        move    #-1,m3
+        move    #-1,m4
+        move    #-1,m5
+        move    #-1,m6
+
+Command:
+        jsr     GetW
+        move    x0,x1                   ; N
+        move    #LOC,r3
+        do      #3,LoadLoc
+        jsr     GetW
+        move    x0,x:(r3)+
+        nop
+LoadLoc
+        move    #MAT,r4
+        do      #9,LoadMat
+        jsr     GetW
+        move    x0,y:(r4)+
+        nop
+LoadMat
+        do      x1,VertEnd
+        move    #LOC,r3
+        move    #TMP,r2
+        do      #3,SubLoc
+        jsr     GetW
+        move    x0,a
+        move    x:(r3)+,y1
+        sub     y1,a
+        move    a,x:(r2)+
+        nop
+SubLoc
+        move    #MAT,r4
+        do      #3,Row
+        move    #TMP,r2
+        nop
+        clr     a       x:(r2)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r2)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r2)+,x0      y:(r4)+,y0
+        macr    x0,y0,a
+SendW   jclr    #1,x:<<HSR,SendW
+        movep   a1,x:<<HTX
+        nop
+Row
+        nop
+VertEnd
+        jmp     Command
+
+GetW:
+        jclr    #0,x:<<HSR,GetW
+        movep   x:<<HRX,x0
+        rts

@@ -1,0 +1,203 @@
+; ============================================================================
+;  PVIS2.S56 - POV-Ray 2.2 / Falcon DSP 56001 : broad phase for ANY ray
+;
+;  For a ray (origin O, unit direction d) the DSP returns a 24 bit mask of the
+;  objects the ray MAY hit (16 spheres = bits 0..15, 8 planes = bits 16..23).
+;  Conservative: no false negatives.  Coordinates are normalised by the host
+;  (objects within 0.15, ray origins within 0.26).
+;
+;    sphere : b = (C-O).d = C.d - O.d      k = r'^2 - |C|^2 + pad + 2 C.O - |O|^2
+;             candidate <=> k >= 0   or   (b >= 0 and k + b^2 >= 0)
+;    plane  : s2 = n.(2O) + 2D'      nd = n.d
+;             candidate <=> |s2| <= EPSS  or (s2 > 0 and nd <= EPSN)
+;                                         or (s2 < 0 and nd >= -EPSN)
+;
+;  Host protocol (24 bit words):
+;    $FFFFFF         load the scene, then X:0..87 (88 words), Y:0..87 (88 words)
+;                      X: spheres  Cx,Cy,Cz,K0hi  x16 (X:0..63)    K0 = r'^2-|C|^2+pad
+;                         planes   nx,ny,nz       x8  (X:64..87)
+;                      Y: spheres  bit,0,0,K0lo   x16 (Y:0..63)
+;                         planes bit (Y:64..71), -2D' (Y:72..79)
+;    N (1..65535)    then N x (ox,oy,oz,dx,dy,dz); one mask word comes back
+;                    after each ray.
+; ============================================================================
+
+PBC     equ     $FFE0
+HSR     equ     $FFE9
+HRX     equ     $FFEB
+HTX     equ     $FFEB
+
+PLN_X   equ     64
+PLN_B   equ     64              ; Y: plane bits
+PLN_D   equ     72              ; Y: plane -2D'
+DIRS    equ     $E0             ; Y circular (4): dx,dy,dz, O.d
+DIRO    equ     $E4             ; Y circular (4): 2Ox,2Oy,2Oz, |O|^2
+TMPO    equ     $F8             ; X: raw O
+EPSS    equ     67
+EPSN    equ     34
+NEPSS   equ     -67
+NEPSN   equ     -34
+
+        org     p:$0
+Main:
+        movep   #1,x:<<PBC
+        move    #-1,m0
+        move    #-1,m1
+        move    #-1,m2
+        move    #-1,m3
+        move    #3,m4
+        move    #3,m5
+        move    #-1,m6
+        move    #$800000,x1             ; -1.0
+
+Command:
+        jsr     GetW
+        jset    #23,x0,LoadScene
+        do      x0,RayEnd
+        ; ---- origin ----
+        move    #TMPO,r6
+        move    #DIRO,r5
+        clr     a
+        jsr     GetW
+        mac     x0,x0,a         x0,x:(r6)+
+        jsr     GetW
+        mac     x0,x0,a         x0,x:(r6)+
+        jsr     GetW
+        macr    x0,x0,a         x0,x:(r6)+
+        move    a1,y:DIRO+3             ; |O|^2
+        move    #TMPO,r6
+        nop
+        do      #3,TwoO
+        move    x:(r6)+,a
+        asl     a
+        move    a1,y:(r5)+
+        nop
+TwoO
+        ; ---- direction ----
+        move    #DIRS,r4
+        jsr     GetW
+        move    x0,y:(r4)+
+        jsr     GetW
+        move    x0,y:(r4)+
+        jsr     GetW
+        move    x0,y:(r4)+
+        move    #DIRS,r4
+        move    #TMPO,r3
+        nop
+        clr     a       x:(r3)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r3)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r3)+,x0      y:(r4)+,y0
+        macr    x0,y0,a
+        move    a1,y:(r4)               ; O.d
+
+        ; ---- spheres ----
+        move    #0,r0
+        move    #0,r3
+        move    #0,r1
+        move    #4,n1
+        move    #2,n3
+        move    #DIRS,r4
+        move    #DIRO,r5
+        clr     b
+        nop
+        do      #16,SphEnd
+        clr     a       x:(r0)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r0)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r0)+,x0      y:(r4)+,y0
+        mac     x0,y0,a                 y:(r4)+,y0
+        macr    x1,y0,a                         ; a1 = b = (C-O).d
+        move    a1,y1
+        move    l:(r0)+,a                       ; K0
+        move    x:(r3)+,x0      y:(r5)+,y0
+        mac     x0,y0,a x:(r3)+,x0      y:(r5)+,y0
+        mac     x0,y0,a x:(r3)+n3,x0    y:(r5)+,y0
+        mac     x0,y0,a                 y:(r5)+,y0
+        mac     x1,y0,a                         ; a = k
+        tst     a
+        jge     SKeep
+        jset    #23,y1,SSkip
+        move    y1,x0
+        mac     x0,x0,a
+        tst     a
+        jlt     SSkip
+SKeep
+        move    y:(r1),y1
+        or      y1,b
+SSkip
+        move    (r1)+n1
+        nop
+SphEnd
+
+        ; ---- planes ----
+        move    #PLN_X,r2
+        move    #PLN_X,r3
+        move    #PLN_B,r1
+        move    #PLN_D,r6
+        move    #2,n4
+        move    #2,n5
+        move    #DIRS,r4
+        move    #DIRO,r5
+        nop
+        do      #8,PlnEnd
+        clr     a       x:(r2)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r2)+,x0      y:(r4)+,y0
+        mac     x0,y0,a x:(r2)+,x0      y:(r4)+n4,y0
+        macr    x0,y0,a
+        move    a,y1                            ; nd (limited)
+        clr     a       x:(r3)+,x0      y:(r5)+,y0
+        mac     x0,y0,a x:(r3)+,x0      y:(r5)+,y0
+        mac     x0,y0,a x:(r3)+,x0      y:(r5)+n5,y0
+        mac     x0,y0,a                 y:(r6)+,y0
+        mac     x1,y0,a                         ; a = s2 = n.2O + 2D'
+        move    #EPSS,y0
+        cmp     y0,a
+        jgt     PPos
+        move    #NEPSS,y0
+        cmp     y0,a
+        jlt     PNeg
+        jmp     PKeep
+PPos
+        tfr     y1,a
+        move    #EPSN,x0
+        cmp     x0,a
+        jgt     PSkip
+        jmp     PKeep
+PNeg
+        tfr     y1,a
+        move    #NEPSN,x0
+        cmp     x0,a
+        jlt     PSkip
+PKeep
+        move    y:(r1),y1
+        or      y1,b
+PSkip
+        move    (r1)+
+        nop
+PlnEnd
+
+SendBack:
+        jclr    #1,x:<<HSR,SendBack
+        movep   b1,x:<<HTX
+        nop
+RayEnd:
+        jmp     Command
+
+LoadScene:
+        move    #0,r0
+        do      #88,LoadX
+        jsr     GetW
+        move    x0,x:(r0)+
+        nop
+LoadX:
+        move    #0,r0
+        do      #88,LoadY
+        jsr     GetW
+        move    x0,y:(r0)+
+        nop
+LoadY:
+        jmp     Command
+
+GetW:
+        jclr    #0,x:<<HSR,GetW
+        movep   x:<<HRX,x0
+        rts

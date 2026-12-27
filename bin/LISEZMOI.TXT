@@ -1,0 +1,31 @@
+POV-Ray 2.2 pour Atari Falcon 030 - version non officielle
+Haltero / Abstract - v32, 27/12/2026
+==========================================================
+
+  POVSHELL.PRG     interface (a lancer en premier, FPU obligatoire)
+  POVVIEW.PRG      apercu plein ecran (bouton Preview)
+  POVRAY.TTP       rendu : FPU + DSP
+  POVRAY_FPU.TTP   rendu : FPU, sans DSP
+  POVSOFT.TTP      rendu : sans FPU
+  Pour le vrai Falcon : copier ces cinq fichiers dans un meme dossier.
+
+MESURES (Hatari, Falcon 16 MHz, 68882, DSP ; image identique au bit pres)
+  RICK.POV    320x240 +A0.3 +J0.4 +R3     10 min 11 s ->  3 min 32 s
+  RICK.POV    160x120 +A0.3 +J0.4 +R3      3 min 28 s ->  1 min 12 s
+  TEST.POV     80x60  (spheres)                  14 s ->        9 s
+  POVSOFT, sans FPU : RICK.POV 24x18             30 s ->       10 s
+  Cette version n'a pas encore tourne sur un vrai Falcon.
+
+POUR ALLER VITE
+  - Grouper les boites dans une union { } avec UN SEUL rotate/scale/translate
+    a la fin, et ajouter bounded_by { box { ... } }.
+  - Ajouter bounded_by { box { } } aux cylindres, cones et autres formes : un
+    seul objet non borne coupe les zones d'ombre et de reflet.
+  - Texture a plusieurs couches, normal { }, specular, crand, spotlight, area
+    light, fog : eclairage d'origine, plus lent.
+  - Au-dela de 25 objets hors union : presque aucun gain.
+
+SOURCES
+  https://github.com/Haltero-Abstract/XPOVSHELL
+  (dossier src).  Historique et
+  compilation dans ATARI.DOC.  Regles de diffusion dans POVLEGAL.DOC.

@@ -1,0 +1,369 @@
+POV-Ray 2.2 - port Atari Falcon 030 : FPU 68882 + DSP 56001
+=============================================================
+
+FPU
+  Compilateur : GCC 13 FreeMiNT, cible m68k-atari-mintelf.  Il genere du 68000
+  par defaut : -m68030 -m68881 est indispensable (voir ATARI.MAK).
+  VECTOR.PATCH : VNormalize = 1 division + 3 multiplications (rendu identique).
+
+DSP : "broad phase" des rayons primaires
+  Le DSP (PVIS.S56) dit, pour chaque rayon primaire d'une ligne, quelles
+  spheres (16 max) et quels plans (8 max) il peut toucher.  Trace() saute le
+  test exact (double, FPU) de tous les autres objets.  Ombrage, ombres,
+  reflets, refraction, rayons d'antialiasing, CSG et autres formes ne changent
+  pas : l'image est identique a celle sans DSP.
+  Le filtre est prudent : un objet n'est ignore que si le DSP exclut tout
+  contact.  Ce que le DSP ne gere pas est toujours teste (autres formes,
+  spheres transformees en ellipsoides, plus de 16 spheres / 8 plans, bounding
+  slabs actifs a partir de 25 objets : +MB100 pour les desactiver).
+  POVDSP=0 dans l'environnement desactive le DSP a l'execution.
+  A la fin : "DSP broad phase: N primary rays, X object tests skipped, Y done."
+
+Fichiers
+  PVIS.S56            noyau DSP (assembler : rg-asm --cpu=56001 ...)
+  PVIS.LOD / PVIS.H   code assemble (.lod ; tableau C, 199 mots de P-RAM)
+  DSPVIS.C / .H       cote 68030 : tables de la scene, chargement du DSP,
+                      lots de rayons, mode simulation PC (-DDSPVIS_SIM)
+  RENDER.C POVRAY.C   originaux POV 2.2 patches (RENDER.PATCH, POVRAY.PATCH)
+  ATARICON.H ATARI.C  config machine + affichage Falcon 16 bits
+  ATARI.MAK           makefile (make -f atari.mak  /  make -f atari.mak nodsp)
+
+Construction
+  1. unzip -L POVSRC.ZIP, puis copier tous ces fichiers par-dessus (minuscules)
+  2. ataricon.h -> config.h
+  3. make -f atari.mak
+
+Verifie sur PC (simulation en C de l'arithmetique du DSP, bit a bit)
+  - 8 scenes de test + 360 scenes aleatoires (camera dans une sphere, sur un
+    plan, rayon dans l'axe d'une normale, spheres minuscules ou lointaines,
+    16 spheres + 8 plans) : image identique pixel a pixel avec et sans filtre,
+    antialiasing compris.
+  - un filtre volontairement trop agressif est bien detecte par ce test.
+
+NON verifie
+  - L'execution du code DSP lui-meme (PVIS.S56 s'assemble, mais aucun
+    emulateur 56001 n'etait disponible) ni sur le Falcon.
+  - La compilation 68k (chemin materiel de DSPVIS.C relu et compile sur PC
+    avec un faux <mint/osbind.h> seulement).
+  - Acces direct au port hote $FFFFA202/$FFFFA204 : si MiNT avec protection
+    memoire, il faudra l'encadrer par Supexec().
+
+VERIFICATION HATARI
+-------------------
+Le code DSP reel (PVIS) a ete execute sur le coeur DSP de Hatari (dir. HATARI) :
+400000 rayons, 0 ecart avec le modele C ; rendus POV identiques (8 scenes, charge max,
+120 scenes aleatoires). Non verifie : build 68k, vrai Falcon/EmuTOS, acces direct au
+port hote ($FFFFA202/4) sous MiNT (Supexec peut etre necessaire).
+
+TEST COMPLET HATARI + EMUTOS (68030/68882/DSP)
+----------------------------------------------
+POV-Ray compile avec GCC 13 mintelf (-m68030 -m68881), lance sous EmuTOS dans Hatari
+(Falcon, DSP emule, FPU 68882) : images FPU et DSP identiques octet pour octet sur 8 scenes
+(+MB100 pour la charge max) et identiques a la reference PC. Anti-aliasing : FPU = DSP.
+Correctifs apportes par ce test (a l'archive precedente) :
+ - DSPVIS.C : #include <mint/falcon.h> (Dsp_* sont definis la, sinon erreur de liaison)
+ - acces au port hote $FFFFA202/4 reserve au superviseur -> Supexec()
+ - Dsp_ExecProg attend des mots de 3 octets (pas des longs) et passe par le loader TOS :
+   remplace par Dsp_ExecBoot avec mots empaquetes (comme la ROM de boot du DSP)
+Reste non verifie : Falcon reel, vitesse reelle.
+
+POVSHELL.PRG - interface pour POVRAY.TTP
+----------------------------------------
+Placer POVSHELL.PRG et POVRAY.TTP dans le meme dossier, lancer POVSHELL.PRG (double-clic).
+Touches : 1 choisir la scene (selecteur de fichiers GEM), I saisir le chemin a la main,
+2 sortie +O, 3 taille +W +H, 4 format +F (t/d/r), 5 antialiasing +A, 6 jitter +J, 7 profondeur +R,
+8 affichage +D, 9 verbosite +V, A bounding +MB, B rendu partiel +SR/+ER/+SC/+EC, C pause +P,
+G abort +X, H continue +C, D bibliotheque +L, E DSP on/off, F options libres, S/L sauver/charger
+(POVSHELL.CFG), R lancer, Q quitter. La ligne de commande resultante est affichee en bas.
+Les lignes > 120 caracteres passent par ARGV (mintlib). Le rendu s'ecrit dans le dossier de la scene.
+Teste dans Hatari/EmuTOS : lancement, saisie des options au clavier, ARGV, DSP off.
+NON teste : le selecteur de fichiers GEM (pas d'AES depuis le dossier AUTO) -> utiliser I en secours.
+
+POVSHELL.PRG - version GEM (remplace l'interface texte)
+-------------------------------------------------------
+Lancer POVSHELL.PRG depuis le bureau (POVRAY.TTP dans le meme dossier) : boite de dialogue GEM avec
+bouton Scene... (selecteur de fichiers), champs editables (sortie, taille, AA, jitter, profondeur,
+verbosite, bounding, rendu partiel, bibliotheque, options libres), boutons radio du format (TGA/DUMP/RAW),
+cases Display/Pause/Abort/Continue/DSP, ligne de commande en direct, Render/Save/Load/Quit.
+Entree = Render. Sans GEM (ou avec l'argument -t) l'ancienne interface texte est utilisee.
+Teste dans Hatari/EmuTOS (bureau) : affichage, rendu, retour au dialogue.
+Cosmetique : apres un rendu, la barre de menu du haut peut garder un peu de texte.
+Non teste : clics souris dans les champs, selecteur de fichiers.
+
+OPTIMISATIONS (v3)
+------------------
+- Compilation -O3 -fno-math-errno -fno-strict-aliasing (ATARI.MAK). Ne PAS
+  ajouter -ffast-math ni -funroll-loops : le binaire plante sur Falcon/EmuTOS.
+- Quick_Reject() (OBJECTS.C, LIGHTING.C, POVPROTO.H) : rejette sphere/plan par
+  un test direct avant Ray_In_Bounds, y compris pour les rayons d'ombre.
+  Image strictement identique (md5 verifie).
+- Mesures Hatari (Falcon 68882 32 MHz emule, 120x90, +MB100) :
+  avant 15/24/50 s, apres 15/22/43 s (B8/B16/B16R). Pas de materiel reel.
+
+DSP POUR TOUS LES RAYONS (v4)
+-----------------------------
+Le noyau DSP (PVIS.S56) traite maintenant n'importe quel rayon (origine +
+direction) : rayons primaires, antialiasing, ombres, reflexions, refractions.
+DSPVIS.C normalise les coordonnees (cube de 0,15 autour de la camera et des
+spheres), DspVis_RayMask() donne le masque d'un rayon, render.c (Trace) et
+lighting.c (boucle d'ombre) sautent les objets que le DSP exclut.
+Un rayon qui part hors du cube (plan lointain) n'a pas de masque : tous les
+objets sont testes. L'image reste strictement identique.
+- Le DSP n'est active qu'a partir de 7 objets (spheres + plans) ; en dessous
+  le FPU seul est aussi rapide (mesure : -15 % a +25 % sur 4 a 5 objets).
+- POVDSP=0 : DSP coupe ; POVDSP=1 : DSP pour les rayons primaires seulement.
+- Noyau : 0 ecart sur 200000 rayons contre le modele C (HATARI/test_kernel.c,
+  coeur DSP de Hatari), ~560 instructions DSP / ~1560 cycles par rayon.
+- Mesures Hatari (120x90, +MB100) FPU seul -> DSP :
+  B8 16 -> 15 s, B16 27 -> 21 s, B16R (reflexions) 47 -> 37 s.
+  Anciennes mesures (DSP rayons primaires seulement) : 15 / 22 / 43 s.
+
+SANS FPU (v5)
+-------------
+POVRAY.TTP et POVRAY_FPU.TTP demandent un 68881/68882 (la bibliotheque C
+refuse de demarrer sans, message "requires a 68881"). Pour un Falcon sans FPU :
+- POVSOFT.TTP : meme moteur, virgule flottante logicielle (environ 10 a 20 fois
+  plus lent que le FPU), DSP actif a partir de 7 objets. Images identiques
+  (verifie : T1 et B8, memes empreintes que la version FPU).
+- POVSHELL.PRG est compile sans FPU : il demarre partout, lit le cookie _FPU
+  et lance POVRAY.TTP (FPU present) ou POVSOFT.TTP (absent). Il ecrit
+  POVSHELL.LOG a chaque lancement.
+- Fabrication : mintlib recompilee avec CFLAGS_m68000="-m68030 -msoft-float",
+  fdlibm recompilee de meme (libm.a), puis
+  gcc -m68030 -msoft-float -nostartfiles -nostdlib crt0.o *.o libm.a libc.a -lgcc libc.a
+
+PALETTE (v6)
+------------
+display_init() sauvegarde la palette Falcon (VgetRGB, 256 entrees) et la
+palette ST (Setcolor) avant de passer en 16 bits ; display_close() les restitue
+apres le retour au mode d'origine (VsetRGB / Setcolor). Verifie dans Hatari :
+le bureau retrouve ses couleurs apres un rendu avec +D.
+
+INTERRUPTION (v7)
+-----------------
+Ctrl-C pendant un rendu : le programme lisait le clavier avec Cnecin(), que
+GEMDOS traite lui-meme en terminant le programme (ecran et palette jamais
+rendus). Remplace par Crawcin() : Ctrl-C arrive au programme, qui s'arrete
+proprement (statistiques, fermeture du DSP, mode video et palette restitues).
+Verifie dans Hatari (rendu +D interrompu a mi-image).
+
+PALETTE, REGISTRES (v8)
+-----------------------
+En plus des appels XBIOS (VgetRGB/VsetRGB, Setcolor), display_init() lit
+directement les registres palette ($FFFF9800 : 256 longs, $FFFF8240 : 16 mots,
+sous Supexec) et display_close() les reecrit apres deux Vsync (TOS applique le
+changement de mode au VBL suivant et pouvait ecraser la palette restituee
+trop tot). -DPALDEBUG affiche les registres avant/apres sur stderr.
+
+v9 - POVSHELL : bouton "Image..." (selecteur de fichier GEM) pour choisir
+     ou sauvegarder l'image de sortie ; bouton "Auto" = nom de la scene.
+
+v10 - POVRAY.LOG ecrit a la fin du rendu (dossier courant) : temps, CPU
+      (cookie _CPU), FPU (present / build FPU ou soft-float), travail
+      double precision, et pour le DSP : rayons classes, tests objets
+      evites / restants.
+
+v11 - Vitesse : profil Hatari (Intersect_Sphere/Plane, Intersection, Block_Point_Light
+      en tete).  Chemin rapide pour sphere/plan sans bound ni clip : un seul test
+      au lieu de deux (Quick_Reject + All_Intersections), sans pile d'intersections
+      (OBJECTS.C : Intersection, Fast_Intersections ; LIGHTING.C : rayons d'ombre,
+      plus de copie du rayon).  Images identiques (md5).  Hatari 120x90 :
+      B16R 37 s -> 31 s, B8 15 s -> 12 s.  -ffixed-fp2..7 essaye : plus lent, abandonne.
+
+v12 - Mode rapide approximatif : option +U1 / +U2 (ombres et reflexions conservees).
+      +U1 : un pixel sur deux trace, l'autre interpole si ses voisins sont proches.
+      +U2 : idem + une ligne sur deux recopiee sauf pres d'un contour.
+      Seuil de contraste 0.08 (FAST_THR dans RENDER.C).  Ignore si antialiasing.
+      Hatari 80x60 B16R : 14 s -> 10 s (+U1) -> 8 s (+U2) ; ecart moyen 0.06 / 1.1 sur 255.
+      Dans POVSHELL : champ "Extra" -> +U2.
+
+v13 - POVSHELL : bouton "Mode brouillon (rapide)" = +U2 et +MB1 sur la ligne de commande.
+      Sauve/charge dans POVSHELL.CFG (draft=).
+
+v14 - Affichage : le mode video courant n'est plus conserve (image illisible sur VGA).
+      display_init choisit un mode true colour connu, selon l'ecran et la taille de l'image :
+      VGA : 320x240 (ligne doublee) ou 640x480 ; RGB/TV : 320x200 ou 640x400.
+      display_close remet le mode, l'ecran et la palette sauvegardes.  Fond noir force.
+
+v15 - POVSHELL : si l'ecran fait moins de 500 pixels de large (320x...), la boite de dialogue
+      (62 colonnes) sortait de l'ecran ; POVSHELL previent et passe au menu texte.
+      Menu texte : touche K = mode brouillon.
+
+v16 - POVSHELL : POVSHELL.LOG toujours ecrit dans le dossier de POVSHELL (avant, il partait dans
+      le dossier de la scene apres Render).  Traces ajoutees : fsel, scene, recherche de POVRAY.TTP.
+      Le temps de rendu (et DSP/FPU/030) est dans POVRAY.LOG, ecrit dans le dossier de la scene.
+
+v17 - POVSHELL : interface refaite : sections encadrees (FICHIERS, IMAGE, CALCUL, AFFICHAGE ET OPTIONS),
+      boutons et champs en relief (flags 3D AES 4), libelles en francais, lignes espacees selon la
+      hauteur de l'ecran (fenetre 76 colonnes x 22 lignes).  Menu texte si l'ecran fait < 620 pixels.
+      Correction d'un debordement de tampon (ligne de commande) qui effacait le nom d'image.
+
+v18 - Mode "temps limite" (+G)
+------------------------------
+  +G<secondes>[L]   rendu progressif dans un temps maximum.
+  Le moteur calcule d'abord une grille grossiere (1 point sur 8), puis 4, 2, 1,
+  avec ombres et reflexions (le calcul de chaque point est complet).
+  Quand le temps est ecoule, l'image est completee a partir des points deja
+  calcules. Au moins la premiere passe (8x8) est toujours terminee.
+  Le suffixe L supprime reflexion/refraction/transparence (Max_Trace_Level 0),
+  les ombres sont conservees.  Le DSP n'est pas utilise dans ce mode.
+  Interface: bouton "Temps limite (progressif)", champ "secondes",
+  bouton "Sans reflets/transp.".
+  POVRAY.LOG indique le mode, le temps et la finesse atteinte.
+  Le POVSHELL.LOG note maintenant la ligne de commande exacte (args) et draft=.
+
+v19 - Apercu interactif (+N)
+----------------------------
+  +N<pas>   image grossiere (1 point sur <pas>, defaut 8 = 40x25 pour 320x200)
+            avec les ombres, camera deplacable au clavier. Pas de fichier image.
+            Quand on ne touche a rien, l'image s'affine (pas, pas/2, pas/4);
+            la barre d'espace va jusqu'a la finesse maximale.
+  Reflexion/transparence coupees par defaut (touche Y pour les activer).
+  Touches:  fleches haut/bas = avancer/reculer   gauche/droite = tourner
+            W / S = regarder en haut / en bas     A / D = pas de cote
+            R / F = monter / descendre            + / - = vitesse x2 / x0.5
+            T = ombres on/off     Y = reflexions on/off     O = vue d'origine
+            1..4 = pas 16/8/4/2   C = ecrit la camera dans POVCAM.INC
+            Q ou Esc = quitter
+  POVCAM.INC contient un bloc camera {...} a coller dans la scene pour le rendu final.
+  Interface: bouton "Apercu camera" et champ "pas".
+
+v20 - Interface compacte, bouton Preview
+-----------------------------------------
+  POVSHELL tient en 18 lignes (FICHIERS + IMAGE fusionnes, une seule zone OPTIONS).
+  Le bouton "Preview" (a cote de "Rendu") lance l'apercu interactif (+N<pas>) en
+  320 de large avec le meme rapport d'aspect que la taille choisie ; le champ "pas"
+  regle la grille (8 par defaut).  Les touches sont rappelees avant le lancement.
+
+v21 - Preview integre dans la fenetre
+--------------------------------------
+  Un encart PREVIEW est dessine dans la fenetre POVSHELL. Le bouton "Preview" calcule
+  une petite image (temps limite de 4 s, ombres conservees, +G4 ; "Sans reflets" est
+  pris en compte) dans POVPREV.DMP, puis POVSHELL l'affiche dans l'encart avec la
+  palette reelle du bureau (tramage Floyd-Steinberg en 16/256 couleurs, RGB565 en
+  vraies couleurs). La taille de l'image est celle de la boite, avec le rapport
+  d'aspect de la taille choisie. POVRAY.LOG n'est pas ecrase par le preview.
+  Le bouton "Camera clavier" (+ champ "pas") lance l'apercu plein ecran avec camera.
+
+v22 - Preview automatique
+-------------------------
+  L'encart PREVIEW se met a jour tout seul : au demarrage (scene du POVSHELL.CFG),
+  apres le choix d'une scene et apres "Charger".  Un clic sur l image PREVIEW la recalcule a la demande
+  (apres un changement de taille, de DSP, de "Sans reflets"...).
+  Le bouton "Preview" (a cote de Rendu) lance maintenant l'apercu plein ecran avec
+  camera au clavier ; le champ "pas" regle sa grille.
+
+v23 - Preview sans fenetre POV
+-------------------------------
+  La fenetre POVSHELL s'affiche d'abord, puis la preview se calcule (TOS ne sait pas
+  faire de vraie tache de fond) : curseur "abeille", l'encart se remplit a la fin.
+  POV-Ray tourne en silence (variable POVLOG=0 : sa sortie texte va dans POVPREV.LOG,
+  supprime ensuite).
+
+v24 - POVVIEW : apercu Gouraud (moteur inspire de 3Dreams)
+-----------------------------------------------------------
+Le bouton "Preview" de POVSHELL lance POVRAY.TTP avec la variable POVMESH=1 :
+la scene est lue puis exportee en maillage (POVPREV.MSH, fichier MESHEXP.C)
+sans aucun trace de rayons, puis POVVIEW.PRG affiche ce maillage en
+true colour avec ombrage de Gouraud et camera libre.
+  Objets exportes : sphere, ellipsoide, boite, cone, cylindre, disque, plan,
+  triangle, smooth_triangle, union/merge.  Les autres (CSG intersection/
+  difference, blob, poly, bicubic, hfield) sont ignores.
+  Pas de reflets, transparence, ombres portees ni textures (couleur unie).
+Touches : fleches avancer/tourner, W S haut/bas, A D cote, R F altitude,
+  + - vitesse, O recentrer, C ecrit POVCAM.INC, Q/Esc quitte.
+Sans POVVIEW.PRG a cote de POVSHELL, Preview reprend l'ancien mode +N.
+Cette premiere version utilise 68030 + FPU uniquement (le DSP n'est pas
+encore utilise).  Compilation de POVVIEW : voir POVVIEW.C (gcc -m68030
+-m68881, avec TRAPS.H).
+
+v25 - l'encart Preview de POVSHELL utilise POVVIEW
+  POVVIEW -oPOVPREV.DMP -w<l> -h<h> calcule une seule image Gouraud (sans
+  ecran) ; POVSHELL la charge dans l'encart.  Sans POVVIEW.PRG : ancien rendu POV.
+
+v26 - POVVIEW : virgule fixe, DSP, cache du maillage
+  * Remplissage Gouraud entierement en virgule fixe (1 multiplication/pixel),
+    tri des triangles par seaux, faces cachees des solides fermes ignorees,
+    eclairage precalcule une fois par sommet.
+  * DSP 56001 : PVTX.S56 (code), POVDSP.C (acces) -- transformation des sommets
+    dans le repere camera.  Si la camera sort de la zone normalisee, ou si le
+    DSP est occupe, POVVIEW calcule avec le FPU.  Options : -n = sans DSP,
+    variable POVDSP=0 aussi.
+  * POVSHELL garde le maillage : le bouton Preview ne relance pas POV-Ray si
+    la scene n'a pas change depuis l'apercu de l'encart.
+  * POVVIEW.LOG (mode -o) : temps de transformation et d'image.
+  Mesure Hatari (1154 triangles, 176x132) : 555 ms -> 250 ms par image.
+  Compilation : gcc -m68030 -m68881 povview.c povdsp.c -lm
+
+v27 - camera "temps reel" directement dans l'encart Preview
+  Un clic sur l'encart lance POVVIEW -L<x>,<y>,<l>,<h>,<handle>,<plans> :
+  POVVIEW dessine lui-meme dans le rectangle de l'encart (VDI, 8 plans avec
+  tramage ou 16 bits) et reagit aux touches : fleches, W S, A D, R F, + -,
+  O recentre, Q ou Echap rend la main a POVSHELL (l'encart garde la derniere vue).
+  Le reste de l'interface reste affiche.
+
+v28 - encart Preview en temps reel
+  En mode encart, POVVIEW ne bloque plus sur une touche : il lit le clavier en
+  continu, affiche une image en demi-resolution tant que la camera bouge (touche
+  maintenue = mouvement fluide), puis l'image pleine resolution des que l'on
+  s'arrete.
+
+v29 - encart plus rapide, sans camera
+  L'encart n'est plus interactif : un clic le rafraichit seulement.  Le calcul
+  est accelere : une seule image dans POVVIEW (le chronometrage n'est fait que
+  si la variable POVTIME existe), conversion des couleurs 8 plans par table de
+  correspondance, maillage reutilise si la scene n'a pas change.
+
+v30 - POVVIEW lit les scenes .POV lui-meme (plus de POV-Ray pour l'apercu)
+  POVVIEW -f<scene.POV> : lecteur integre (POVPARSE.C) pour les scenes simples :
+  camera (look_at, angle), light_source, background, sphere, box, plane,
+  cylinder, cone, disc, triangle, smooth_triangle, union/merge, translate/scale/
+  rotate, color/texture/pigment (premiere couleur).  Pour une scene qui utilise
+  #declare, #include, #if, expressions, etc., POVVIEW rend le code 2 et POVSHELL
+  retombe sur l'export par POV-Ray (POVMESH=1).  CSG (intersection/difference),
+  blob, poly... ne sont pas dessines.
+  Compilation : gcc -m68030 -m68881 povview.c povdsp.c povparse.c -lm
+
+v31 - l'encart ne gele plus l'interface
+  Le moteur d'apercu (POVVIEW.C compile avec -DPV_LIB, POVPARSE.C, POVDSP.C) est
+  integre dans POVSHELL.  L'image de l'encart est calculee par tranches d'environ
+  10 ms ; entre deux tranches POVSHELL traite les clics et le clavier (boucle
+  evnt_multi a la place de form_do).  Un clic sur l'encart, un changement de
+  scene ou de taille relance le calcul ; l'ancienne image reste visible jusqu'a
+  ce que la nouvelle soit prete.  Le moteur est libere avant un rendu POV-Ray.
+  POVSHELL exige maintenant un FPU (68881/68882).
+  Limites : la lecture de la scene (.POV) et, pour les scenes non gerees, l'export
+  par POV-Ray (POVMESH=1) restent bloquants.  Teste sous Hatari seulement.
+  Compilation : gcc -m68030 -m68881 povshell.c povview.c(-DPV_LIB) povparse.c
+                povdsp.c -lm
+
+
+v32 - boites et eclairage rapides (BOXFAST.C, SHADE.C, option -DBOXFAST)
+-------------------------------------------------------------------------
+Image identique au bit pres a la v31.  Hatari, Falcon 16 MHz, 68882, DSP :
+  RICK.POV 320x240 +A0.3 +J0.4 +R3 : 10 min 11 s -> 3 min 32 s
+BOXFAST.C remplace Intersect_Boxx, All_Box_Intersections (BOXES.C),
+Ray_In_Bounds et Intersection (OBJECTS.C) :
+  * rayon transforme une seule fois pour toutes les boites d'une union ;
+  * filtre entier (muls.w) avant le test exact ;
+  * bounded_by { box } teste d'abord comme une sphere ;
+  * rectangle ecran par objet pour les rayons de camera ;
+  * lampes sans looks_like retirees de la liste des objets.
+SHADE.C remplace Determine_Apparent_Colour (LIGHTING.C, garde sous le nom
+Old_Shade pour les textures complexes, spots, area lights et fog) :
+  * zones d'ombre et de reflet des objets sur les plans, calculees une fois ;
+  * eclairage simple, couleur unie et damier en une seule fonction.
+RAY.C : seuls les conteneurs utilises sont copies.
+ATARI.C : Ctrl-C lu un pixel sur 32.
+Compilation : make -f atari.mak (FPU + DSP), nodsp (FPU seul), ui (interface).  Version sans FPU :
+  CFLAGS -O2 -m68030 -msoft-float -DATARI -DBOXFAST -DDSPVIS, avec crt0, libc,
+  libm et libgcc compilees elles aussi en -msoft-float.
+
+CONTACT ET VERSION OFFICIELLE
+-----------------------------
+Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray
+n'en assure pas le support.  Questions et bugs :
+  https://github.com/Haltero-Abstract/XPOVSHELL/issues
+POV-Ray officiel :
+  https://www.povray.org/download/
+  https://www.povray.org/ftp/pub/povray/Old-Versions/Official-2.2/  (la 2.2)
