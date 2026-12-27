@@ -19,6 +19,12 @@
 
 extern volatile int Stop_Flag;
 
+FILE *atari_freopen (const char *name, const char *mode, FILE *f)
+   {
+   if (f != NULL) fclose (f);
+   return fopen (name, mode);
+   }
+
 /* ------------------------------------------------------------------ */
 /*  TOS trap wrappers                                                  */
 /* ------------------------------------------------------------------ */

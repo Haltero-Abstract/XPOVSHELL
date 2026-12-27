@@ -37,15 +37,19 @@ default is `lang=auto`).
 
 ## Speed
 
-Measured in Hatari (16 MHz Falcon, 68882, DSP), before and after the v32
-optimisation. The images are bit-for-bit identical.
+Compared with the official version 2.2, built for the Falcon without our
+optimisations (same compiler, using the FPU). The images are bit-for-bit
+identical.
 
-| Scene | Before | v32 |
-|---|---|---|
-| Character made of boxes, 320x240, `+A0.3 +J0.4 +R3` | 10 min 11 s | 3 min 32 s |
-| Same scene, 160x120 | 3 min 28 s | 1 min 12 s |
+| Scene | Official 2.2 | XPOVSHELL | Time saved | Speed |
+|---|---|---|---|---|
+| Character made of boxes, reflective floor, 320x240 | 10 min 03 s | 3 min 30 s | 65% | x 2.9 |
+| Same scene, 160x120 | 3 min 27 s | 1 min 11 s | 66% | x 2.9 |
+| `scenes/RICKMUR.POV`, 160x120 | 1 min 56 s | 42 s | 64% | x 2.8 |
+| Four reflective spheres on a chequered floor, 160x120 | 5 min 06 s | 2 min 54 s | 43% | x 1.8 |
 
-v32 has not been tried on a real Falcon yet.
+Measured in Hatari (16 MHz Falcon, 68882, DSP) with `+A0.3 +J0.4 +R3`. Nothing
+has been measured on a real Falcon yet.
 
 For fast scenes:
 

@@ -39,17 +39,23 @@ Copier les cinq fichiers dans un même dossier, puis lancer `POVSHELL.PRG`.
 
 ## Vitesse
 
-Mesures sous Hatari (Falcon 16 MHz, 68882, DSP), avant et après l'optimisation
-de la v32. Les images sont identiques au bit près.
+Comparaison avec la version officielle 2.2, compilée pour le Falcon sans nos
+optimisations (même compilateur, avec le FPU). Les images sont identiques au
+bit près.
 
-| Scène | Avant | v32 |
-|---|---|---|
-| Personnage en boîtes, 320x240, `+A0.3 +J0.4 +R3` | 10 min 11 s | 3 min 32 s |
-| La même, 160x120 | 3 min 28 s | 1 min 12 s |
+| Scène | 2.2 officielle | XPOVSHELL | Temps gagné | Vitesse |
+|---|---|---|---|---|
+| Personnage en boîtes, sol réfléchissant, 320x240 | 10 min 03 s | 3 min 30 s | 65 % | x 2,9 |
+| La même, 160x120 | 3 min 27 s | 1 min 11 s | 66 % | x 2,9 |
+| `scenes/RICKMUR.POV`, 160x120 | 1 min 56 s | 42 s | 64 % | x 2,8 |
+| Quatre sphères avec reflets sur un damier, 160x120 | 5 min 06 s | 2 min 54 s | 43 % | x 1,8 |
 
-La v32 n'a pas encore été essayée sur un vrai Falcon. Le gain est presque nul
-au-delà de 25 objets hors union. Conseils pour des scènes rapides :
-`bin/LISEZMOI.TXT`.
+Mesures sous Hatari (Falcon 16 MHz, 68882, DSP) avec `+A0.3 +J0.4 +R3`. Rien
+n'a encore été mesuré sur un vrai Falcon.
+
+Le gain vient surtout des boîtes, des ombres et des reflets. Il est presque nul
+au-delà de 25 objets hors union, et plus faible avec les textures complexes, les
+spots ou le brouillard. Conseils pour des scènes rapides : `bin/LISEZMOI.TXT`.
 
 ## Compilation
 

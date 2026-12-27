@@ -30,6 +30,11 @@
 
 #define EPSILON 1.0e-5
 
+/* TARGA.C, DUMP.C and RAW.C reopen the image after each line.  On TOS without
+   MiNT the freopen() of MiNTLib leaves a file handle open every time, until
+   none is left for POVRAY.LOG: close and open again instead (ATARI.C). */
+#define freopen atari_freopen
+
 #define FILENAME_SEPARATOR "\\"
 #define READ_FILE_STRING   "rb"
 #define WRITE_FILE_STRING  "wb"

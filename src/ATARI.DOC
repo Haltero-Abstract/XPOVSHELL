@@ -368,6 +368,19 @@ la langue ; lang=auto par defaut.  Le menu texte (-t) reste en anglais.
 Verifie sous Hatari avec un EmuTOS francais et un americain.
 Les programmes de rendu sont ceux de la v32.
 
+v34 - POVRAY.LOG toujours ecrit
+-------------------------------
+Sans MiNT, freopen() de MiNTLib laissait un fichier ouvert apres chaque ligne
+d'image (TARGA.C, DUMP.C, RAW.C).  Apres une trentaine de lignes, POVRAY.LOG ne
+pouvait plus etre cree.  CONFIG.H remplace freopen() par atari_freopen()
+(ATARI.C), qui ferme puis rouvre le fichier.  Images identiques.
+Mesures contre la 2.2 officielle compilee sans nos modifications (Hatari,
+16 MHz, 68882, DSP, +A0.3 +J0.4 +R3) :
+  RICK.POV    320x240  10 min 03 s -> 3 min 30 s
+  RICK.POV    160x120   3 min 27 s -> 1 min 11 s
+  RICKMUR.POV 160x120   1 min 56 s ->       42 s
+  TEST.POV    160x120   5 min 06 s -> 2 min 54 s
+
 CONTACT ET VERSION OFFICIELLE
 -----------------------------
 Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray

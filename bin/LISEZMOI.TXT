@@ -1,5 +1,5 @@
 POV-Ray 2.2 pour Atari Falcon 030 - version non officielle
-Haltero / Abstract - v32, 27/12/2026
+Haltero / Abstract - v34, 27/12/2026
 ==========================================================
 
   POVSHELL.PRG     interface (a lancer en premier, FPU obligatoire)
@@ -12,12 +12,14 @@ Haltero / Abstract - v32, 27/12/2026
   imposer la langue : lang=fr ou lang=en dans POVSHELL.CFG.
   (English interface on a non-French TOS, or with lang=en in POVSHELL.CFG.)
 
-MESURES (Hatari, Falcon 16 MHz, 68882, DSP ; image identique au bit pres)
-  RICK.POV    320x240 +A0.3 +J0.4 +R3     10 min 11 s ->  3 min 32 s
-  RICK.POV    160x120 +A0.3 +J0.4 +R3      3 min 28 s ->  1 min 12 s
-  TEST.POV     80x60  (spheres)                  14 s ->        9 s
-  POVSOFT, sans FPU : RICK.POV 24x18             30 s ->       10 s
+MESURES (Hatari, Falcon 16 MHz, 68882, DSP, +A0.3 +J0.4 +R3)
+  Contre POV-Ray 2.2 officiel sans nos modifications, images identiques :
+  RICK.POV    320x240    10 min 03 s ->  3 min 30 s
+  RICK.POV    160x120     3 min 27 s ->  1 min 11 s
+  RICKMUR.POV 160x120     1 min 56 s ->        42 s
+  TEST.POV    160x120     5 min 06 s ->  2 min 54 s
   Cette version n'a pas encore tourne sur un vrai Falcon.
+  Le temps de chaque rendu est dans POVRAY.LOG, a cote de la scene.
 
 POUR ALLER VITE
   - Grouper les boites dans une union { } avec UN SEUL rotate/scale/translate
