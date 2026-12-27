@@ -8,6 +8,9 @@ Haltero / Abstract - v32, 27/12/2026
   POVRAY_FPU.TTP   rendu : FPU, sans DSP
   POVSOFT.TTP      rendu : sans FPU
   Pour le vrai Falcon : copier ces cinq fichiers dans un meme dossier.
+  POVSHELL est en francais sur un TOS francais, en anglais sinon.  Pour
+  imposer la langue : lang=fr ou lang=en dans POVSHELL.CFG.
+  (English interface on a non-French TOS, or with lang=en in POVSHELL.CFG.)
 
 MESURES (Hatari, Falcon 16 MHz, 68882, DSP ; image identique au bit pres)
   RICK.POV    320x240 +A0.3 +J0.4 +R3     10 min 11 s ->  3 min 32 s

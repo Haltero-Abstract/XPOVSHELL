@@ -9,6 +9,9 @@
 
 *POVSHELL sous Hatari (Falcon, écran VGA 640x480).*
 
+L'interface s'affiche en français sur un TOS français, et en anglais sur les
+autres.
+
 ## Contenu
 
 | Dossier | Contenu |
@@ -16,7 +19,7 @@
 | `bin/` | Les programmes prêts à copier sur le Falcon |
 | `src/` | Les sources complètes (`ATARI.DOC` : historique et compilation) |
 | `scenes/` | Une scène d'exemple, `RICKMUR.POV` |
-| `docs/` | La capture d'écran |
+| `docs/` | Les captures d'écran |
 | `POVLEGAL.DOC` | La licence de POV-Ray 2.2 |
 
 ## Programmes
@@ -30,6 +33,9 @@
 | `POVSOFT.TTP` | Rendu sans FPU, beaucoup plus lent |
 
 Copier les cinq fichiers dans un même dossier, puis lancer `POVSHELL.PRG`.
+
+`POVSHELL.PRG` choisit sa langue d'après celle du TOS. Pour l'imposer, écrire
+`lang=fr` ou `lang=en` dans `POVSHELL.CFG` (`lang=auto` par défaut).
 
 ## Vitesse
 

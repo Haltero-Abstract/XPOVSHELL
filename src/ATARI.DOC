@@ -359,6 +359,15 @@ Compilation : make -f atari.mak (FPU + DSP), nodsp (FPU seul), ui (interface).  
   CFLAGS -O2 -m68030 -msoft-float -DATARI -DBOXFAST -DDSPVIS, avec crt0, libc,
   libm et libgcc compilees elles aussi en -msoft-float.
 
+v33 - POVSHELL en francais et en anglais
+----------------------------------------
+POVSHELL s'affiche en francais sur un TOS francais ou suisse romand, en anglais
+sur les autres.  La langue vient du cookie _AKP (bits 8 a 15), sinon du code
+pays de l'en-tete du TOS (os_conf).  lang=fr ou lang=en dans POVSHELL.CFG impose
+la langue ; lang=auto par defaut.  Le menu texte (-t) reste en anglais.
+Verifie sous Hatari avec un EmuTOS francais et un americain.
+Les programmes de rendu sont ceux de la v32.
+
 CONTACT ET VERSION OFFICIELLE
 -----------------------------
 Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray

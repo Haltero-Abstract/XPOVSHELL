@@ -5,7 +5,7 @@
 
 [Français](README.md) | **English**
 
-![The POVSHELL interface with the RICK.POV scene loaded](docs/povshell.png)
+![The POVSHELL interface with the RICK.POV scene loaded](docs/povshell-en.png)
 
 *POVSHELL running in Hatari (Falcon, 640x480 VGA screen).*
 
@@ -16,7 +16,7 @@
 | `bin/` | The programs, ready to copy to the Falcon |
 | `src/` | The complete source code (`ATARI.DOC`, in French: history and build notes) |
 | `scenes/` | A sample scene, `RICKMUR.POV` |
-| `docs/` | The screenshot |
+| `docs/` | The screenshots |
 | `POVLEGAL.DOC` | The POV-Ray 2.2 licence |
 
 ## Programs
@@ -31,24 +31,9 @@
 
 Copy the five files into the same folder, then run `POVSHELL.PRG`.
 
-## The interface in English
-
-The interface is in French. These are its labels:
-
-| Label | Meaning |
-|---|---|
-| Scene... / Image... | Choose the scene / the output image |
-| Taille | Image size |
-| Antialias, seuil / Jitter / Prof. | Antialiasing and its threshold / jitter / depth |
-| Brouillon (rapide) | Fast draft mode |
-| DSP actif | Use the DSP |
-| Temps limite, s | Time limit, in seconds |
-| Sans reflets | No reflection or transparency (with the time limit) |
-| Affichage | Show the image while rendering |
-| Abandon / Continuer | Allow aborting with a key / continue an interrupted render |
-| Biblio +L / Extra | Library path / extra command-line options |
-| Rendu | Render |
-| Sauver / Charger / Quitter | Save settings / load settings / quit |
+`POVSHELL.PRG` follows the language of the TOS: French on a French TOS, English
+on any other. To force it, write `lang=en` or `lang=fr` in `POVSHELL.CFG` (the
+default is `lang=auto`).
 
 ## Speed
 

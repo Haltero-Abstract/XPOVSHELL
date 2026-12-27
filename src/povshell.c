@@ -61,6 +61,38 @@ static long read_fpu (void)
 }
 static int has_fpu (void) { Supexec (read_fpu); return (fpu_cookie >> 16) != 0; }
 
+/* ----------------------------------------------------------- language -- */
+/* French texts on a French TOS, English ones on any other.  The language is
+   bits 8-15 of the _AKP cookie (TOS 4, EmuTOS, MiNT), else the country in the
+   header of the ROM.  lang=fr or lang=en in POVSHELL.CFG forces the choice. */
+static int  French = 0;
+static char Lang[8] = "auto";               /* auto / fr / en */
+static long tos_country;
+#define TR(fr,en) (French ? (fr) : (en))
+
+static long read_country (void)
+{
+    long *jar = *(long **) 0x5A0L;
+    char *sys = *(char **) 0x4F2L;          /* OS header, possibly a copy in RAM */
+    tos_country = -1;
+    if (jar) while (jar[0]) {
+        if (jar[0] == 0x5F414B50L) { tos_country = (jar[1] >> 8) & 0xFF; return 0; }
+        jar += 2;
+    }
+    sys = *(char **) (sys + 8);             /* os_beg: the header in ROM */
+    tos_country = *(unsigned short *) (sys + 0x1C) >> 1;
+    return 0;
+}
+static void set_language (void)
+{
+    if (tolower (Lang[0]) == 'f') French = 1;
+    else if (tolower (Lang[0]) == 'e') French = 0;
+    else {
+        Supexec (read_country);
+        French = tos_country == 2 || tos_country == 7;      /* France, French-speaking Switzerland */
+    }
+}
+
 /* ---------------------------------------------------------------- AES -- */
 static short a_ctrl[5], a_glob[15], a_in[16], a_out[8];
 static void *a_ain[4], *a_aout[2];
@@ -249,6 +281,7 @@ static void cfg_save (void)
     fprintf (f, "disp=%d\r\ndisp_fmt=%c\r\ndisp_pal=%c\r\nverbose=%c\r\nbound=%d\r\n", S.disp, S.disp_fmt, S.disp_pal, S.verbose, S.bound);
     fprintf (f, "sr=%s\r\ner=%s\r\nsc=%s\r\nec=%s\r\n", S.sr, S.er, S.sc, S.ec);
     fprintf (f, "pause=%d\r\nabort=%d\r\ncont=%d\r\nlib=%s\r\ndsp=%d\r\nextra=%s\r\ndraft=%d\r\nbudget=%d\r\nbsecs=%d\r\nlite=%d\r\nrt=%d\r\nrtstep=%d\r\n", S.pause, S.abort_en, S.cont, S.lib, S.dsp, S.extra, S.draft, S.budget, S.bsecs, S.lite, S.rt, S.rtstep);
+    fprintf (f, "lang=%s\r\n", Lang);
     fclose (f);
 }
 
@@ -265,6 +298,7 @@ static void cfg_load (void)
         v = strchr (line, '=');
         if (!v) continue;
         *v++ = 0;
+        if (!strcmp (line, "lang")) { strncpy (Lang, v, sizeof Lang - 1); continue; }
 #define STR(k,f) if (!strcmp (line, k)) { strncpy (S.f, v, sizeof S.f - 1); continue; }
 #define INT(k,f) if (!strcmp (line, k)) { S.f = atoi (v); continue; }
 #define CHR(k,f) if (!strcmp (line, k)) { S.f = v[0]; continue; }
@@ -814,54 +848,54 @@ static void build_tree (void)
     r = add (-1, G_BOX, 0, 0, 76, 20, F3D_BG, 0, (void *) 0x00FE1180L);
     plate_ (r, 2, 1, 72, "POV-RAY 2.2  FALCON 030   -   FPU + DSP");
 
-    frame_ (r, 1, 2, 74, 6, "SCENE ET IMAGE");
+    frame_ (r, 1, 2, 74, 6, TR ("SCENE ET IMAGE", "SCENE AND IMAGE"));
     o_scene = bt_ (r, 3, 3, 12, "Scene...", F_SEL | F_EXIT);
     o_scenename = str_ (r, 17, 3, scene_label); T[o_scenename].ob_w = 56;
     o_out = bt_ (r, 3, 4, 12, "Image...", F_SEL | F_EXIT);
     o_outname = str_ (r, 17, 4, out_label); T[o_outname].ob_w = 46;
     o_outauto = bt_ (r, 65, 4, 8, "Auto", F_SEL | F_EXIT);
-    str_ (r, 3, 5, "Taille");
+    str_ (r, 3, 5, TR ("Taille", "Size"));
     o_w = fd_ (r, 10, 5, 4, f_w, "9"); str_ (r, 15, 5, "x"); o_h = fd_ (r, 17, 5, 4, f_h, "9");
     o_ft = bt_ (r, 27, 5, 6, "TGA", F_SEL | F_RADIO | F_TOUCH);
     o_fd = bt_ (r, 34, 5, 6, "DUMP", F_SEL | F_RADIO | F_TOUCH);
     o_fr = bt_ (r, 41, 5, 6, "RAW", F_SEL | F_RADIO | F_TOUCH);
     o_aa = bt_ (r, 3, 6, 12, "Antialias", F_SEL | F_TOUCH);
-    str_ (r, 16, 6, "seuil"); o_aathr = fd_ (r, 22, 6, 4, f_aathr, "X");
+    str_ (r, 16, 6, TR ("seuil", "level")); o_aathr = fd_ (r, 22, 6, 4, f_aathr, "X");
     o_jit = bt_ (r, 28, 6, 9, "Jitter", F_SEL | F_TOUCH);
     o_jitv = fd_ (r, 38, 6, 4, f_jitv, "X");
-    str_ (r, 44, 6, "Prof."); o_depth = fd_ (r, 50, 6, 1, f_depth, "9");
+    str_ (r, 44, 6, TR ("Prof.", "Depth")); o_depth = fd_ (r, 50, 6, 1, f_depth, "9");
 
-    frame_ (r, 1, 8, 74, 5, "CALCUL");
-    o_draft = bt_ (r, 3, 9, 20, "Brouillon (rapide)", F_SEL | F_TOUCH);
-    o_dsp = bt_ (r, 26, 9, 12, "DSP actif", F_SEL | F_TOUCH);
+    frame_ (r, 1, 8, 74, 5, TR ("CALCUL", "RENDERING"));
+    o_draft = bt_ (r, 3, 9, 20, TR ("Brouillon (rapide)", "Draft (fast)"), F_SEL | F_TOUCH);
+    o_dsp = bt_ (r, 26, 9, 12, TR ("DSP actif", "Use DSP"), F_SEL | F_TOUCH);
     str_ (r, 41, 9, "MB"); o_bound = fd_ (r, 44, 9, 3, f_bound, "9");
-    o_budget = bt_ (r, 3, 10, 14, "Temps limite", F_SEL | F_TOUCH);
+    o_budget = bt_ (r, 3, 10, 14, TR ("Temps limite", "Time limit"), F_SEL | F_TOUCH);
     str_ (r, 18, 10, "s"); o_bsec = fd_ (r, 20, 10, 3, f_bsec, "9");
-    o_lite = bt_ (r, 26, 10, 13, "Sans reflets", F_SEL | F_TOUCH);
+    o_lite = bt_ (r, 26, 10, TR (13, 16), TR ("Sans reflets", "No reflections"), F_SEL | F_TOUCH);
     str_ (r, 3, 11, "+SR"); o_sr = fd_ (r, 7, 11, 5, f_sr, "X");
     str_ (r, 20, 11, "+ER"); o_er = fd_ (r, 24, 11, 5, f_er, "X");
     str_ (r, 37, 11, "+SC"); o_sc = fd_ (r, 41, 11, 5, f_sc, "X");
     str_ (r, 54, 11, "+EC"); o_ec = fd_ (r, 58, 11, 5, f_ec, "X");
 
     frame_ (r, 1, 13, 74, 4, "OPTIONS");
-    o_disp = bt_ (r, 3, 14, 10, "Affichage", F_SEL | F_TOUCH);
+    o_disp = bt_ (r, 3, 14, 10, TR ("Affichage", "Display"), F_SEL | F_TOUCH);
     str_ (r, 16, 14, "Verb"); o_verb = fd_ (r, 21, 14, 1, f_verb, "X");
     o_pause = bt_ (r, 28, 14, 9, "Pause", F_SEL | F_TOUCH);
-    o_abort = bt_ (r, 40, 14, 11, "Abandon", F_SEL | F_TOUCH);
-    o_cont = bt_ (r, 54, 14, 12, "Continuer", F_SEL | F_TOUCH);
-    str_ (r, 3, 15, "Biblio +L"); o_lib = fd_ (r, 13, 15, 14, f_lib, "X");
+    o_abort = bt_ (r, 40, 14, 11, TR ("Abandon", "Abort"), F_SEL | F_TOUCH);
+    o_cont = bt_ (r, 54, 14, 12, TR ("Continuer", "Continue"), F_SEL | F_TOUCH);
+    str_ (r, 3, 15, TR ("Biblio +L", "Libr. +L")); o_lib = fd_ (r, 13, 15, 14, f_lib, "X");
     str_ (r, 34, 15, "Extra"); o_extra = fd_ (r, 40, 15, 13, f_extra, "X");
 
     o_inset = 0; o_cam = -1;                      /* no preview inset any more */
 
     o_cmd1 = str_ (r, 3, 17, cmd1); T[o_cmd1].ob_w = 70;
     o_cmd2 = str_ (r, 3, 18, cmd2); T[o_cmd2].ob_w = 70;
-    o_render = bt_ (r, 3, 19, 10, "Rendu", F_SEL | F_DEF | F_EXIT);
+    o_render = bt_ (r, 3, 19, 10, TR ("Rendu", "Render"), F_SEL | F_DEF | F_EXIT);
     o_prev = bt_ (r, 15, 19, 12, "Preview", F_SEL | F_EXIT);
-    str_ (r, 29, 19, "pas"); o_rtstep = fd_ (r, 33, 19, 2, f_rts, "9");
-    o_save = bt_ (r, 38, 19, 10, "Sauver", F_SEL | F_EXIT);
-    o_load = bt_ (r, 50, 19, 10, "Charger", F_SEL | F_EXIT);
-    o_quit = bt_ (r, 62, 19, 12, "Quitter", F_SEL | F_EXIT);
+    str_ (r, TR (29, 28), 19, TR ("pas", "step")); o_rtstep = fd_ (r, 33, 19, 2, f_rts, "9");
+    o_save = bt_ (r, 38, 19, 10, TR ("Sauver", "Save"), F_SEL | F_EXIT);
+    o_load = bt_ (r, 50, 19, 10, TR ("Charger", "Load"), F_SEL | F_EXIT);
+    o_quit = bt_ (r, 62, 19, 12, TR ("Quitter", "Quit"), F_SEL | F_EXIT);
     T[nobj - 1].ob_flags |= F_LAST;
     /* the last child has ob_next = parent (0): already so */
     for (r = 0; r < nobj; r++) obfix_ (T, (short) r);
@@ -906,8 +940,8 @@ static void to_dialog (void)
 {
     const char *p = strrchr (S.scene, '\\');
     char b[12];
-    cp (scene_label, S.scene[0] ? (p ? p + 1 : S.scene) : "(aucune scene choisie)", sizeof scene_label);
-    if (!S.outname[0]) cp (out_label, "(automatique : nom de la scene)", sizeof out_label);
+    cp (scene_label, S.scene[0] ? (p ? p + 1 : S.scene) : TR ("(aucune scene choisie)", "(no scene chosen)"), sizeof scene_label);
+    if (!S.outname[0]) cp (out_label, TR ("(automatique : nom de la scene)", "(automatic: scene name)"), sizeof out_label);
     else if (strlen (S.outname) <= 38) cp (out_label, S.outname, sizeof out_label);
     else { strcpy (out_label, ".."); cp (out_label + 2, S.outname + strlen (S.outname) - 36, sizeof out_label - 2); }
     snprintf (b, sizeof b, "%d", S.width);  cp (f_w, b, sizeof f_w);
@@ -1228,7 +1262,7 @@ static void gem_dialog (void)
         form_dial_ (3, 0, 0, 0, 0, x, y, w, h);
         wind_update_ (2); wind_update_ (0);
         if (ret == o_quit) { cfg_save (); break; }
-        if (ret == o_save) { cfg_save (); form_alert_ (1, "[1][Reglages enregistres dans|POVSHELL.CFG][ OK ]"); }
+        if (ret == o_save) { cfg_save (); form_alert_ (1, TR ("[1][Reglages enregistres dans|POVSHELL.CFG][ OK ]", "[1][Settings saved in|POVSHELL.CFG][ OK ]")); }
         else if (ret == o_load) { cfg_load (); pv_pending = 1; }
         else if (ret == o_outauto) { S.outname[0] = 0; }
         else if (ret == o_out) {
@@ -1240,7 +1274,7 @@ static void gem_dialog (void)
             if (p) { size_t k = (size_t) (p - src); memcpy (path, src, k + 1); strcpy (path + k + 1, ext); }
             else strcpy (path, "C:\\*.TGA");
             if (S.outname[0] && p) cp (name, p + 1, sizeof name);
-            fsel_exinput_ (path, name, &button, "Enregistrer l'image sous");
+            fsel_exinput_ (path, name, &button, TR ("Enregistrer l'image sous", "Save the image as"));
             if (button && name[0]) {
                 char *q = strrchr (path, '\\');
                 if (q && strlen (path) + strlen (name) < LEN) {
@@ -1256,7 +1290,7 @@ static void gem_dialog (void)
             if (p) { size_t k = (size_t) (p - S.scene); memcpy (path, S.scene, k + 1); strcpy (path + k + 1, "*.POV"); }
             else strcpy (path, "C:\\*.POV");
             trace_s ("fsel in path", path);
-            fsel_exinput_ (path, name, &button, "Choisir une scene POV-Ray");
+            fsel_exinput_ (path, name, &button, TR ("Choisir une scene POV-Ray", "Choose a POV-Ray scene"));
             trace ("fsel button=%ld", (long) button, 0);
             trace_s ("fsel out path", path);
             trace_s ("fsel out name", name);
@@ -1267,12 +1301,12 @@ static void gem_dialog (void)
         }
         else if (ret == o_cam) {
             trace ("inset click pv_ok=%ld", (long) pv_ok, 0);
-            if (!S.scene[0]) { form_alert_ (1, "[3][Choisissez d'abord une scene.][ OK ]"); }
+            if (!S.scene[0]) { form_alert_ (1, TR ("[3][Choisissez d'abord une scene.][ OK ]", "[3][Please choose a scene first.][ OK ]")); }
             else { force_mesh = 1; pv_pending = 1; }
         }
         else if (ret == o_render || ret == o_prev) {
             trace_s ("render, scene", S.scene);
-            if (!S.scene[0]) { form_alert_ (1, "[3][Choisissez d'abord une scene.][ OK ]"); }
+            if (!S.scene[0]) { form_alert_ (1, TR ("[3][Choisissez d'abord une scene.][ OK ]", "[3][Please choose a scene first.][ OK ]")); }
             else {
                 cfg_save ();
                 job_abort (); Eng_Free ();
@@ -1292,7 +1326,8 @@ static void gem_dialog (void)
                     form_dial_ (3, 0, 0, 0, 0, 0, 0, sx + sw, sy + sh);
                     continue;
                 }
-                if (S.rt) form_alert_ (1, "[1][APERCU CAMERA|Fleches : avancer / tourner|W S haut/bas  A D cote  R F alt.|+ - vitesse  T ombres  Y reflets|C = POVCAM.INC   Q = quitter][ OK ]");
+                if (S.rt) form_alert_ (1, TR ("[1][APERCU CAMERA|Fleches : avancer / tourner|W S haut/bas  A D cote  R F alt.|+ - vitesse  T ombres  Y reflets|C = POVCAM.INC   Q = quitter][ OK ]",
+                                            "[1][CAMERA PREVIEW|Arrows: move / turn|W S up/down  A D side  R F alt.|+ - speed  T shadows  Y reflect.|C = POVCAM.INC   Q = quit][ OK ]"));
                 graf_mouse_ (256);
                 run_povray ();
                 S.rt = 0;
@@ -1318,6 +1353,8 @@ int main (int argc, char **argv)
     trace ("POVSHELL start, argc=%ld", argc, 0);
     defaults (); cfg_load ();
     trace ("config loaded, autorun=%ld", S.autorun, 0);
+    set_language ();
+    trace ("country %ld, french=%ld", tos_country, (long) French);
     if (S.autorun || text) return text_main (argc, argv);
     {
         short id = appl_init ();
@@ -1333,7 +1370,8 @@ int main (int argc, char **argv)
         desk_area (&sx, &sy, &sw, &sh);
         if (sw < 620) {
             trace ("desktop %ld px wide: text mode", sw, 0);
-            form_alert_ (1, "[1][Ecran trop etroit pour la|fenetre (640 pixels).|Le menu texte est utilise.][ OK ]");
+            form_alert_ (1, TR ("[1][Ecran trop etroit pour la|fenetre (640 pixels).|Le menu texte est utilise.][ OK ]",
+                              "[1][Screen too narrow for the|window (640 pixels).|The text menu is used.][ OK ]"));
             appl_exit ();
             return text_main (argc, argv);
         }
