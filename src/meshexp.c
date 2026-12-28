@@ -238,7 +238,7 @@ OBJECT *o; TEXTURE *inh;
     if (m == &Sphere_Methods)
       sphere_mesh (NULL, ((SPHERE *) o)->Center.x, ((SPHERE *) o)->Center.y, ((SPHERE *) o)->Center.z, ((SPHERE *) o)->Radius, col);
     else if (m == &Ellipsoid_Methods)
-      sphere_mesh (((SPHERE *) o)->Trans, 0.0, 0.0, 0.0, 1.0, col);
+      sphere_mesh (((SPHERE *) o)->Trans, ((SPHERE *) o)->Center.x, ((SPHERE *) o)->Center.y, ((SPHERE *) o)->Center.z, ((SPHERE *) o)->Radius, col);
     else if (m == &Box_Methods) box_mesh ((BOX *) o, col);
     else if (m == &Cone_Methods) { solid_fl = ((CONE *) o)->closed ? 2 : 0; cone_mesh ((CONE *) o, col); }
     else if (m == &Disc_Methods) { solid_fl = 0; disc_mesh ((DISC *) o, col); }

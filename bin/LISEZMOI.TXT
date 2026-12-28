@@ -1,5 +1,5 @@
 POV-Ray 2.2 pour Atari Falcon 030 - version non officielle
-Haltero / Abstract - v37, 27/12/2026
+Haltero / Abstract - v38, 28/12/2026
 ==========================================================
 
   XPOVSHEL.PRG     interface (a lancer en premier, FPU obligatoire)
@@ -26,6 +26,11 @@ SCENES
   de la 3.x (#macro, #switch, radiosity, sky_sphere...).  Prendre les fichiers
   .INC de la 2.2, dans POVDOC.ZIP :
   www.povray.org/ftp/pub/povray/Old-Versions/Official-2.2/
+  Un ancien TEXTURES.INC de la 1.0 passe aussi, en l'encadrant ainsi :
+    #version 1.0
+    #include "colors.inc"
+    #include "textures.inc"
+    #version 2.0
 
 POUR ALLER VITE
   - Les objets voisins sont regroupes automatiquement : rien a faire dans la

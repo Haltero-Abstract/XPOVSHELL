@@ -416,6 +416,16 @@ POVPREV.LOG, a cote de la scene).
 Rappel : POV-Ray 2.2 ne lit pas les scenes ecrites pour la 3.x (#macro,
 #switch, radiosity, sky_sphere, functions.inc...).
 
+v38 - Preview : spheres aplaties
+--------------------------------
+Une sphere deformee par un scale non uniforme etait dessinee dans le Preview
+avec un rayon de 1 et un centre a l'origine (MESHEXP.C).  Son rayon et son
+centre sont maintenant pris en compte.  Le rendu final n'est pas concerne.
+Precision sur la v36 : sur une scene (verre et CSG, 80x60), 1 pixel sur 4800
+differait de la 2.2 officielle, de 2 niveaux.  Le regroupement y donnait la
+valeur de la recherche lineaire d'origine (+MB200), les bounding slabs de la
+2.2 oubliaient une surface.  POVAUTO=0 rend la recherche d'origine.
+
 CONTACT ET VERSION OFFICIELLE
 -----------------------------
 Version modifiee et non officielle, par Haltero / Abstract.  L'equipe POV-Ray
